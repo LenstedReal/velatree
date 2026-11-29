@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { Deps } from '../../deps.ts';
 import { fail, parse, rateLimit, send, type RouterLike } from '../../http/kit.ts';
+import { requireHuman } from '../../http/turnstile.ts';
 import { hmac, newId } from '../../lib/util.ts';
 import { messageCreateSchema, messageStatusSchema, pageQuerySchema, uuidPattern, type Transform } from '../../../../shared/schemas.ts';
 import { MESSAGES_PER_PAGE, WALLET_RULES } from '../../../../shared/catalog.ts';
@@ -37,19 +38,6 @@ export function autoPlace(seed: string, kind: 'ornament' | 'gift' = 'ornament'):
   return { position: { x: round(Math.cos(angle) * r), y: round(y), z: round(Math.sin(angle) * r) }, rotation: { x: 0, y: round(Math.PI / 2 - angle), z: 0 }, scale: 1 };
 }
 
-async function verifyTurnstile(deps: Deps, token: string | undefined, ip: string) {
-  if (!token) throw fail.badRequest('TURNSTILE_REQUIRED', 'Robot olmadığını doğrulaman gerekiyor.');
-  const res = await deps
-    .fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: new URLSearchParams({ secret: deps.config.turnstile.secret ?? '', response: token, remoteip: ip }),
-      signal: AbortSignal.timeout(8000),
-    })
-    .catch(() => null);
-  const json = (res ? await res.json().catch(() => null) : null) as { success?: boolean } | null;
-  if (!json?.success) throw fail.forbidden('TURNSTILE_FAILED', 'Robot doğrulaması başarısız oldu. Lütfen tekrar dene.');
-}
-
 export function registerMessageRoutes(router: RouterLike, deps: Deps) {
   const { db, clock, limiter, config } = deps;
 
@@ -65,7 +53,7 @@ export function registerMessageRoutes(router: RouterLike, deps: Deps) {
     if (!tree.allowMessages) throw fail.forbidden('MESSAGES_CLOSED', 'Ağaç sahibi mesajları kapattı.');
     if (viewer) enforce(viewer, 'message.send');
     else if (!tree.allowGuests) throw fail.unauthenticated('Bu ağaca mesaj bırakmak için giriş yapmalısın.');
-    if (!viewer && config.turnstile.secret) await verifyTurnstile(deps, input.turnstileToken, req.vg.clientIp);
+    if (!viewer) await requireHuman(deps, input.turnstileToken, req.vg.clientIp);
 
     const fingerprint = hmac(config.secrets.session, `fp:${req.vg.clientIp}`);
     const perTree = limiter.hit(`msg-tree:${tree._id}:${viewer?._id ?? fingerprint}`, 5, HOUR);

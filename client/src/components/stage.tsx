@@ -59,7 +59,7 @@ export function TreeStage({ state, mode = 'view', intro = true, autoRotate = tru
       setNote(why);
       setPhase('fallback');
     };
-    if (!webgl2Supported()) { startFallback('Cihazın WebGL2 desteklemiyor; ağaç ışık modunda gösteriliyor.'); return () => { disposed = true; fallback.current?.destroy(); fallback.current = null; }; }
+    if (!webgl2Supported()) { startFallback('Bu cihazda ağacı sade görünümde gösteriyoruz.'); return () => { disposed = true; fallback.current?.destroy(); fallback.current = null; }; }
     // Motor ayrı bir paket: vitrin sayfaları onu hiç indirmez, ilk 3D sahnede bir kez gelir.
     preloadEngine()
       .then((mod) => {
@@ -79,7 +79,7 @@ export function TreeStage({ state, mode = 'view', intro = true, autoRotate = tru
           onDragEnd: (u, t) => cb.current.onDragEnd?.(u, t),
           onWheelHint: () => { setHint(true); clearTimeout(hintTimer); hintTimer = window.setTimeout(() => setHint(false), 1800); },
           onContextLost: (lost) => setPhase(lost ? 'lost' : 'ready'),
-          onQualityChange: (q) => setNote(q === 'low' ? 'Akıcılık için görüntü kalitesi otomatik düşürüldü.' : ''),
+          onQualityChange: (q) => setNote(q === 'low' ? 'Ağaç daha akıcı dönsün diye görüntüyü biraz sadeleştirdik.' : ''),
         });
       })
       .then(async (v) => {
@@ -93,7 +93,7 @@ export function TreeStage({ state, mode = 'view', intro = true, autoRotate = tru
       .catch((err) => {
         if (disposed) return;
         console.warn('3D başlatılamadı', err);
-        startFallback(navigator.onLine === false ? 'Bağlantı yok; ağaç ışık modunda gösteriliyor.' : '3D sahne bu cihazda başlatılamadı; ışık modunda gösteriliyor.');
+        startFallback(navigator.onLine === false ? 'İnternet bağlantın kopmuş; ağacı sade görünümde gösteriyoruz.' : 'Bu cihazda ağacı sade görünümde gösteriyoruz.');
       });
     const onQuality = () => { const q = readQuality(); if (viewer.current && q !== 'auto') viewer.current.setQuality(q); };
     addEventListener('quality:change', onQuality);

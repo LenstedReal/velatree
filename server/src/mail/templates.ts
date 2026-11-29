@@ -44,7 +44,7 @@ export function resetPasswordMail(brand: Brand, to: string, url: string): MailMe
   const { html, text } = layout(brand, {
     preheader: 'Şifre sıfırlama bağlantın — 30 dakika geçerli.',
     title: 'Şifreni sıfırla',
-    paragraphs: ['Hesabın için bir şifre sıfırlama isteği aldık. Yeni şifreni belirlemek için aşağıdaki düğmeyi kullan.', 'Bağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Şifren değiştiğinde tüm cihazlardaki oturumların kapanır.'],
+    paragraphs: ['Hesabın için bir şifre sıfırlama isteği aldık. Yeni şifreni belirlemek için aşağıdaki düğmeyi kullan.', 'Bağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Şifren değiştiğinde tüm cihazlarda çıkış yapılır.'],
     cta: { label: 'Yeni şifre belirle', url },
     note: 'Bu isteği sen yapmadıysan bir şey yapmana gerek yok; şifren değişmeyecek.',
   });
@@ -55,7 +55,7 @@ export function passwordChangedMail(brand: Brand, to: string): MailMessage {
   const { html, text } = layout(brand, {
     preheader: 'Hesabının şifresi değiştirildi.',
     title: 'Şifren değiştirildi',
-    paragraphs: ['Hesabının şifresi az önce değiştirildi ve diğer cihazlardaki oturumlar kapatıldı.', `Bu değişikliği sen yapmadıysan hemen şifreni sıfırla ve ${brand.supportEmail} adresine yaz.`],
+    paragraphs: ['Hesabının şifresi az önce değiştirildi ve diğer cihazlarda çıkış yapıldı.', `Bu değişikliği sen yapmadıysan hemen şifreni sıfırla ve ${brand.supportEmail} adresine yaz.`],
     cta: { label: 'Şifremi sıfırla', url: `${brand.baseUrl}/forgot-password` },
   });
   return { to, subject: `${brand.name} · Şifren değiştirildi`, html, text, tag: 'password_changed' };

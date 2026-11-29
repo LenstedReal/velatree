@@ -76,7 +76,6 @@
 .chosen { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
 .chosen__art { width: 56px; height: 56px; }
 .chosen b, .chosen small { display: block; }
-.turnstile { min-height: 66px; }
 .unlock { display: grid; gap: 12px; justify-items: start; }
 .unlock__art { width: 120px; height: 120px; justify-self: center; }
 .story-preview { width: min(270px, 70vw); aspect-ratio: 9 / 16; object-fit: cover; border-radius: 16px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg); }
@@ -287,3 +286,27 @@
   .placebar .row { grid-column: 1 / -1; justify-content: flex-end; }
   .placebar__art { width: 44px; height: 44px; }
 }
+
+/* ── Mührün yolculuğu (ana sayfa) ──────────────────────────────────── */
+.seal-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: seal; }
+.seal-steps li { position: relative; display: grid; gap: 2px; padding: 2px 0 2px 46px; counter-increment: seal; }
+.seal-steps li::before { content: counter(seal); position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #2a1a05; font: 600 14px/1 var(--font-display, Georgia, serif); background: radial-gradient(circle at 35% 30%, #fff1c9, #f6c661 55%, #c98a2c); box-shadow: 0 0 18px rgba(246, 198, 97, 0.35); }
+.seal-steps b { color: var(--text-primary, #f3f5fb); font-size: 15px; }
+.seal-steps span { color: var(--text-secondary, #a8aec0); font-size: 14px; line-height: 1.5; }
+
+/* ── Kısa kontrol (Turnstile): görünmez çalışır, gerekirse tek kutu ── */
+.human-check { display: grid; gap: 8px; }
+.human-check__box:empty { display: none; }
+.human-check__note { margin: 0; color: var(--text-secondary, #a8aec0); font-size: 13px; }
+.human-check__note--warn { color: #ffd1a6; }
+
+.gate { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 24px; background: rgba(4, 5, 10, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.gate.is-visible { opacity: 1; pointer-events: auto; }
+.gate.is-leaving { opacity: 0; pointer-events: none; }
+.gate__card { display: grid; justify-items: center; gap: 10px; width: min(360px, 100%); padding: 26px 22px 22px; border: 1px solid rgba(246, 198, 97, 0.22); border-radius: 20px; background: rgba(8, 10, 18, 0.88); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45); text-align: center; }
+.gate__spark { width: 10px; height: 10px; border-radius: 50%; background: #f6c661; box-shadow: 0 0 18px 4px rgba(246, 198, 97, 0.55); animation: gateGlow 1.6s ease-in-out infinite; }
+.gate__title { margin: 4px 0 0; font: 500 italic 24px/1.2 var(--font-display, Georgia, serif); }
+.gate__text { margin: 0; color: var(--text-secondary, #a8aec0); font-size: 14px; line-height: 1.5; }
+.gate__widget { width: 100%; display: grid; justify-items: center; }
+@keyframes gateGlow { 50% { opacity: 0.45; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .gate, .gate__spark { transition: none; animation: none; } }

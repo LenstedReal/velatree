@@ -1,0 +1,23 @@
+# Site Worker: velatree.lenstedreal.xyz
+#  • dist/client içindeki statik site (sayfalar, kodlar, görseller) Cloudflare'den doğrudan sunulur;
+#    statik istekler Worker'ı hiç çalıştırmaz → ücretsiz ve sınırsız, günlük kotadan düşmez.
+#  • Yalnızca /api/* bu Worker'a gelir (run_worker_first) ve kenar kapısından geçer
+#    (functions/api/[[path]].ts: sezon kenarda, kapalıysa 503, değilse Render'a aktarım).
+#  • Alan adı ve DNS kaydı dağıtımda kendiliğinden bağlanır; IP ya da elle kayıt gerekmez.
+# Dağıtım: GitHub Actions → Deploy (npx wrangler deploy --config edge/site/wrangler.toml)
+# Gizli: EDGE_SHARED_SECRET (iş akışı GitHub gizlisinden aktarır)
+name = "velatree"
+main = "worker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+routes = [{ pattern = "velatree.lenstedreal.xyz", custom_domain = true }]
+
+[assets]
+directory = "../../dist/client"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Render adresi farklıysa GitHub Variable RENDER_API_ORIGIN ile ezilir (deploy --var)
+RENDER_API_ORIGIN = "https://velatree-api.onrender.com"

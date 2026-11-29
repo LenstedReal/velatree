@@ -9,6 +9,7 @@ import { Button, Countdown, EmptyState, Envelope, ErrorState, Field, GiftBox, Mo
 import { TreeStage } from '../components/stage.tsx';
 import { ItemGrid, ItemThumb } from '../components/catalog.tsx';
 import { UnlockDialog } from '../components/unlock.tsx';
+import { useHumanCheck } from '../components/turnstile.tsx';
 import type { TreeViewer, ViewerItem, ViewerState, ItemKind } from '../engine/viewer.ts';
 
 interface TreeResponse { tree: TreeDetail; viewer: ViewerInfo; layout: { revision: number; items: LayoutItem[] }; character: TreeCharacter }
@@ -248,11 +249,10 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState<CatalogItem | null>(null);
-  const [token, setToken] = useState('');
   const [result, setResult] = useState<{ unlockAt: string } | null>(null);
   const isGift = kind === 'gift';
   const max = kind === 'note' ? 280 : kind === 'gift' ? 500 : 2000;
-  const needCaptcha = Boolean(PUBLIC.TURNSTILE_SITE_KEY && !session?.user);
+  const human = useHumanCheck('message', !session?.user); // misafirler için kısa kontrol
 
   async function choose(item: CatalogItem, usable: boolean) {
     if (!usable) { setLocked(item); return; }
@@ -263,16 +263,14 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
   }
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (needCaptcha && !token) { setError('Lütfen robot olmadığını doğrula.'); return; }
     setBusy(true); setError('');
     try {
-      const body = {
+      const body = await human.withToken({
         kind, content, anonymous,
         ...(isGift ? { giftId: itemId } : {}),
         ...(!session?.user && !anonymous && guestName.trim() ? { guestName: guestName.trim() } : {}),
         ornament: { catalogId: itemId, ...(transform ? { transform } : {}) },
-        ...(token ? { turnstileToken: token } : {}),
-      };
+      });
       const r = await api<{ id: string; unlockAt: string; ornament: PublicOrnament }>('POST', `/trees/${slug}/messages`, body);
       setResult({ unlockAt: r.unlockAt });
       onSent(r.ornament);
@@ -280,7 +278,7 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
       if (session?.user) api('GET', '/session').then((s) => set(s as Parameters<typeof set>[0])).catch(() => {});
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'TREE_FULL' ? 'Bu ağaç bu sezon için doldu.' : errorText(err));
-    } finally { setBusy(false); }
+    } finally { setBusy(false); human.reset(); }
   }
 
   if (hidden) return null;
@@ -332,8 +330,8 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
             </Field>
             {!session?.user && !anonymous && <Field label="Adın (isteğe bağlı)" hint="Misafir olarak görünür."><input className="input" value={guestName} maxLength={32} onChange={(e) => setGuestName(e.target.value)} /></Field>}
             <label className="row between"><span>Anonim gönder</span><span className="switch"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /><span /></span></label>
-            {needCaptcha && <Turnstile onToken={setToken} />}
-            <p className="field__hint" style={{ margin: 0 }}>Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. İçerik şifreli saklanır ve 1 Ocak 00:00’a kadar açılmaz.{session?.user ? ' Gönderdiğin her mesaj sana kar tanesi kazandırır.' : ''}</p>
+            {human.widget}
+            <p className="field__hint" style={{ margin: 0 }}>Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. Mektubun mühürlenir ve 1 Ocak 00:00’a kadar kimse açamaz.{session?.user ? ' Gönderdiğin her mesaj sana kar tanesi kazandırır.' : ''}</p>
             <Button busy={busy} className="btn btn--gold btn--block btn--lg" type="submit" disabled={!content.trim()}>Mühürle ve {isGift ? 'bırak' : 'as'}</Button>
           </form>
         )}
@@ -353,25 +351,6 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
       </div>
     </Modal>
   );
-}
-
-// Cloudflare Turnstile (yalnızca misafirler için ve anahtar tanımlıysa)
-declare global { interface Window { turnstile?: { render(el: HTMLElement, opts: Record<string, unknown>): string; remove(id: string): void } } }
-function Turnstile({ onToken }: { onToken(t: string): void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let id = '';
-    let cancelled = false;
-    const mount = () => { if (!cancelled && ref.current && window.turnstile) id = window.turnstile.render(ref.current, { sitekey: PUBLIC.TURNSTILE_SITE_KEY, theme: 'dark', language: 'tr', callback: onToken, 'expired-callback': () => onToken('') }); };
-    if (window.turnstile) mount();
-    else {
-      let s = document.querySelector<HTMLScriptElement>('script[data-turnstile]');
-      if (!s) { s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.dataset.turnstile = '1'; document.head.appendChild(s); }
-      s.addEventListener('load', mount);
-    }
-    return () => { cancelled = true; if (id) window.turnstile?.remove(id); };
-  }, [onToken]);
-  return <div ref={ref} className="turnstile" />;
 }
 
 // ── Hikâye görseli ──────────────────────────────────────────────────

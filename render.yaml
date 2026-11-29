@@ -1,5 +1,5 @@
-# Render Blueprint — tek web servisi (Express API). Site ve yükleme ekranı Cloudflare Pages'ten
-# sunulur; Pages Function /api/* isteklerini buraya aktarır. Gizli değerleri (sync: false)
+# Render Blueprint — tek web servisi (Express API). Site ve açılış ekranı Cloudflare'den sunulur;
+# kenar kapısı /api/* isteklerini buraya aktarır (üretimde yalnızca kenardan erişim). Gizli değerleri (sync: false)
 # yalnızca Render panelinden gir; bu dosyaya asla gerçek anahtar yazma.
 services:
   - type: web

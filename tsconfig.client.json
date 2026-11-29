@@ -5,5 +5,5 @@
     "resolveJsonModule": true,
     "noUnusedLocals": false
   },
-  "include": ["client/src/engine/**/*.ts", "shared/**/*.ts"]
+  "include": ["client/src/engine/**/*.ts", "shared/**/*.ts", "functions/**/*.ts", "edge/site/*.ts"]
 }

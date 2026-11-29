@@ -1,5 +1,6 @@
 import type { Deps } from '../../deps.ts';
 import { fail, HttpError, parse, rateLimit, readCookie, send, type Req, type Res, type RouterLike } from '../../http/kit.ts';
+import { requireHuman } from '../../http/turnstile.ts';
 import { DuplicateKeyError } from '../../db/types.ts';
 import type { AuthTokenDoc, UserDoc } from '../../db/models.ts';
 import { newId, randomToken, sha256 } from '../../lib/util.ts';
@@ -89,8 +90,9 @@ export function registerAuthRoutes(router: RouterLike, deps: Deps) {
   router.get('/session', async (req, res) => send(res, 200, await sessionPayload(deps, req)));
 
   router.post('/auth/register', rateLimit(limiter, 'register', 10, HOUR), async (req, res) => {
-    if (currentSeason(deps, req).phase === 'closed') throw fail.unavailable('SEASON_CLOSED', 'Sezon kapalı.');
+    if (currentSeason(deps, req).phase === 'closed') throw fail.unavailable('SEASON_CLOSED', 'Ağaçlar şu an dinleniyor; yeni hesaplar 24 Kasım’da açılıyor.');
     const input = parse(registerSchema, req.body);
+    await requireHuman(deps, input.turnstileToken, req.vg.clientIp);
     const now = clock.date();
     const user: UserDoc = {
       _id: newId(),
@@ -135,6 +137,7 @@ export function registerAuthRoutes(router: RouterLike, deps: Deps) {
 
   router.post('/auth/login', rateLimit(limiter, 'login', 30, 15 * MIN), async (req, res) => {
     const input = parse(loginSchema, req.body);
+    await requireHuman(deps, input.turnstileToken, req.vg.clientIp);
     const key = normalizeEmail(input.email);
     const wait = deps.loginGuard.retryAfterSec(key);
     if (wait) throw fail.tooMany(wait, 'Çok fazla başarısız giriş denemesi yapıldı. Lütfen biraz sonra tekrar dene.');
@@ -189,7 +192,8 @@ export function registerAuthRoutes(router: RouterLike, deps: Deps) {
   });
 
   router.post('/auth/forgot-password', rateLimit(limiter, 'forgot', 10, HOUR), async (req, res) => {
-    const { email } = parse(forgotPasswordSchema, req.body);
+    const { email, turnstileToken } = parse(forgotPasswordSchema, req.body);
+    await requireHuman(deps, turnstileToken, req.vg.clientIp);
     const key = normalizeEmail(email);
     if (limiter.hit(`forgot-email:${key}`, 3, HOUR).allowed) {
       // Yanıt süresi hesabın varlığını ele vermesin diye iş arka planda yürür.
@@ -251,9 +255,9 @@ export function registerAuthRoutes(router: RouterLike, deps: Deps) {
   router.delete('/auth/sessions/:id', requireUser(), async (req, res) => {
     const user = mustUser(req);
     const id = req.params.id ?? '';
-    if (!/^[0-9a-f]{24}$/.test(id)) throw fail.notFound('Oturum bulunamadı.');
+    if (!/^[0-9a-f]{24}$/.test(id)) throw fail.notFound('Bu cihazdan zaten çıkış yapılmış.');
     const target = (await db.sessions.find({ userId: user._id }, { limit: 100 })).find((s) => s._id.startsWith(id));
-    if (!target) throw fail.notFound('Oturum bulunamadı.');
+    if (!target) throw fail.notFound('Bu cihazdan zaten çıkış yapılmış.');
     await db.sessions.deleteOne({ _id: target._id, userId: user._id });
     if (target._id === req.vg.session?._id) res.clearCookie(deps.config.cookie.name, cookieOptions(deps));
     send(res, 200, { ok: true });

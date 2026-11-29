@@ -1,6 +1,6 @@
 # Yayına alma rehberi
 
-Önerilen sıra: veritabanı ve API, site, varlıklar, ödeme. Site (3. adım) önce de kurulabilir; Render hazır olana kadar yükleme ekranında bekler. Hiçbir adımda bir sunucu IP'si girilmez; tüm DNS kayıtlarını Cloudflare kendisi oluşturur. **Anahtarları asla sohbete, koda ya da commit'e yazma** — yalnızca ilgili panele (Render, Cloudflare, GitHub Secrets) gir.
+Önerilen sıra: veritabanı ve API, site, varlıklar, ödeme. Site (3. adım) önce de kurulabilir; Render hazır olana kadar açılış ekranında bekler. Hiçbir adımda bir sunucu IP'si girilmez; tüm DNS kayıtlarını Cloudflare kendisi oluşturur. **Anahtarları asla sohbete, koda ya da commit'e yazma** — yalnızca ilgili panele (Render, Cloudflare, GitHub Secrets) gir.
 
 ## 0. Depo
 1. GitHub'da özel bir depo oluştur, bu klasörü it (`git init && git add . && git commit -m "Vela Glow Tree" && git push`).
@@ -20,26 +20,27 @@
    - `EDGE_SHARED_SECRET` ve `CRON_SECRET` → `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` (ikisi farklı olsun). Aynı değerleri GitHub'a da gir: `gh secret set EDGE_SHARED_SECRET` ve `gh secret set CRON_SECRET` (3. ve 4. adımlar bunları Cloudflare'e aktarır).
    - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (bkz. 6. adım)
    - Dodo değerleri (bkz. 5. adım; şimdilik boş kalabilir, ödeme düğmeleri kapalı görünür)
-3. Deploy bitince adresi not et: `https://velatree-api.onrender.com` (alan adı bağlamaya gerek yok; API'ye yalnızca Pages üzerinden gidilir).
+3. Deploy bitince adresi not et: `https://velatree-api.onrender.com` (alan adı bağlamaya gerek yok; API'ye yalnızca Cloudflare kenarı üzerinden gidilir).
 4. Kontrol: `https://velatree-api.onrender.com/api/v1/health/ready` → `{"status":"ok"}`. (Doğrudan erişimde `X-Edge-Auth` olmadığı için diğer uçlar istemci IP'sini doğrulayamaz; bu beklenen durumdur.)
 
-## 3. Cloudflare Pages (site + /api kenarı)
-Site GitHub Actions ile yayınlanır (`.github/workflows/deploy.yml`). Bilgisayar ya da yerel wrangler gerekmez; adımların hepsi telefondan yapılabilir.
-1. **API belirteci:** Cloudflare → profil → **My Profile → API Tokens → Create Token** → **Edit Cloudflare Workers** şablonu → **+ Add more**: `Account` · `Cloudflare Pages` · `Edit` → Account Resources: kendi hesabın · Zone Resources: `Specific zone` · `lenstedreal.xyz` → **Continue to summary → Create Token**. Belirteç bir kez görünür; yalnızca GitHub'a gir.
-2. **Account ID:** `lenstedreal.xyz` → **Overview** → sağdaki **API** bölümü.
-3. GitHub gizlileri (Termux'ta depo klasöründe; ya da Settings → Secrets and variables → Actions):
+## 3. Cloudflare (site + /api kenarı + Turnstile)
+Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`): statik dosyalar Worker'ı hiç çalıştırmadan ücretsiz ve sınırsız sunulur, yalnızca `/api/*` kenar kapısından (`functions/api/[[path]].ts`) geçer. Cloudflare Pages yeni hesaplarda "eski yöntem" olduğu için kullanılmaz. Her şey GitHub Actions ile dağıtılır; bilgisayar ya da yerel wrangler gerekmez.
+1. **API belirteci:** Cloudflare → profil → **API Tokens → Create Token** → **Edit Cloudflare Workers** şablonu (Workers Scripts + Workers Routes; zone: `lenstedreal.xyz`). Süre: **No expiration**, IP filtresi boş.
+2. GitHub gizlileri (Termux'ta depo klasöründe):
    ```bash
    gh secret set CLOUDFLARE_API_TOKEN
-   gh secret set CLOUDFLARE_ACCOUNT_ID
+   gh secret set CLOUDFLARE_ACCOUNT_ID     # Workers & Pages sayfasında "Account details"
    ```
-4. **Actions → Deploy → Run workflow** (ya da herhangi bir push). İlk çalıştırma `velatree` Pages projesini kendisi oluşturur; siteyi ve `functions/api/[[path]].ts` kenar fonksiyonunu yükler. Gizliler eksikken Deploy kırmızı olmaz, uyarı verip Cloudflare adımlarını atlar.
-5. **Workers & Pages → velatree → Custom domains → Set up a custom domain** → `velatree.lenstedreal.xyz` → **Activate domain**. CNAME kaydını Cloudflare kendisi ekler ve SSL'i verir. **IP girilmez, DNS'e elle kayıt ekleme**; bu adla eski bir kayıt varsa önce onu sil.
-6. Render kurulunca: `gh secret set EDGE_SHARED_SECRET` (Render'dakiyle **aynı**). Render adresi `https://velatree-api.onrender.com` değilse `gh variable set RENDER_API_ORIGIN --body https://<adres>.onrender.com`. Deploy'u yeniden çalıştır; iş akışı ikisini kenar fonksiyonuna aktarır.
-7. Görünür değerler GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME`, `PUBLIC_LEGAL_ADDRESS`, `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL`. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
-8. Kontrol: `https://velatree.lenstedreal.xyz/api/v1/season` → kenardan sezon bilgisi (`"edge":true`). Siteyi aç: yükleme ekranı Render'ı uyandırır (Render kurulmadıysa bekler).
-9. Sayfa yolları (`/t/…`, `/u/elif.6423` gibi noktalı kullanıcı adları dahil) için `_redirects` **ekleme**: çıktıda kök `404.html` olmadığından Pages kendiliğinden SPA moduna geçer ve bilinmeyen yolları `index.html` ile yanıtlar. (`/* /index.html 200` kuralını Pages "sonsuz döngü" diye reddeder.) Kontrol: `https://velatree.lenstedreal.xyz/u/deneme.1234` uygulamayı açmalı.
-
-> Alternatif: Pages'i **Connect to Git** ile de kurabilirsin (Build command `npm run build`, Output `dist/client`, `NODE_VERSION=22.18.0`; değişkenler Pages → Settings → Variables and Secrets'ta). O durumda `deploy.yml`'deki Pages adımlarını kaldır.
+3. **Actions → Deploy → Run workflow** (ya da bir push). Worker `velatree` adıyla yüklenir ve **`velatree.lenstedreal.xyz` alan adı ile DNS kaydı kendiliğinden bağlanır** — DNS'e elle kayıt ekleme; bu adla eski bir kayıt varsa önce sil. Gizliler eksikken Deploy kırmızı olmaz, uyarı verip atlar.
+4. **Turnstile:** Cloudflare → **Turnstile → Add widget** → ad `velatree`, alan adı `velatree.lenstedreal.xyz`, mod **Managed**. Sonra:
+   ```bash
+   gh variable set PUBLIC_TURNSTILE_SITE_KEY --body "<site anahtarı>"
+   gh secret set TURNSTILE_SECRET_KEY        # gizli anahtar
+   ```
+   Aynı gizli anahtarı Render'a da `TURNSTILE_SECRET_KEY` olarak gir (giriş, kayıt ve misafir mektupları sunucuda da doğrulanır). Açılış ekranı kontrolü görünmez yapar, gerekirse tek dokunuşluk kutu gösterir; geçen ziyaretçiye 12 saatlik imzalı çerez verilir, çerezsiz API istekleri Render'a hiç ulaşmaz.
+5. Render kurulunca: `gh secret set EDGE_SHARED_SECRET` (Render'dakiyle **aynı**). Render adresi `https://velatree-api.onrender.com` değilse `gh variable set RENDER_API_ORIGIN --body https://<adres>.onrender.com`. Deploy'u yeniden çalıştır. Üretimde Render yalnızca kenardan gelen istekleri kabul eder (sağlık yoklaması hariç); böylece Turnstile ve sezon takvimi atlanamaz.
+6. Görünür değerler GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME`, `PUBLIC_LEGAL_ADDRESS`, `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL`. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
+7. Kontrol: `https://velatree.lenstedreal.xyz/api/v1/season` → `"edge":true`. Siteyi aç: açılış ekranı Render'ı uyandırır (Render kurulmadıysa bekler). `https://velatree.lenstedreal.xyz/u/deneme.1234` gibi noktalı yollar da uygulamayı açmalı (tek sayfa uygulaması kipi).
 
 ## 4. Oracle Object Storage + varlık Worker'ı
 1. OCI → **Storage → Buckets → Create** → `velatree-assets`, Standard, **özel** (public değil).
@@ -76,14 +77,13 @@ Site GitHub Actions ile yayınlanır (`.github/workflows/deploy.yml`). Bilgisaya
 Herhangi bir SMTP sağlayıcısı (Brevo, Resend, Mailgun, Postmark…). `no-reply@lenstedreal.xyz` için sağlayıcının verdiği **SPF, DKIM ve DMARC** kayıtlarını Cloudflare DNS'e ekle (bunlar TXT/CNAME kayıtlarıdır, IP değil). Render'a `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`. Kontrol: kayıt ol → doğrulama e-postası gelmeli.
 
 ## 7. İsteğe bağlı
-- **Turnstile** (misafir mesajlarında bot koruması): Cloudflare → Turnstile → site ekle → site anahtarı GitHub Variables'ta `PUBLIC_TURNSTILE_SITE_KEY`, gizli anahtar Render'da `TURNSTILE_SECRET_KEY`.
 - **AdSense:** onaydan sonra GitHub Variables'ta `PUBLIC_ADSENSE_CLIENT` (ca-pub-…) ve `PUBLIC_ADSENSE_SLOT_FOOTER`; derleme `ads.txt`'yi üretir. AEA/BK için AdSense'te Google onay mesajını etkinleştir. Reklam yalnızca çerez izni verenlere ve Deluxe olmayanlara, sayfanın en altında tek alanda gösterilir.
 - **Yönetici hesabı:** Atlas → Data Explorer → `users` → kendi belgen → `role: "admin"`. Ardından menüde "Yönetim" görünür.
 
 ## 8. Sezon ve zamanlama
 - Takvim kendiliğinden döner: 24 Kasım açılış → 1 Ocak 00:00 mühür → 31 Ocak kapanış. Kapalı dönemde kenar 503 döndürür, Render 15 dk sonra uyur ve yıl boyu uyur.
 - Worker cron (UTC): 31 Ara 20:50 ısıtma, 21:00 / 21:10 / 1 Oca 06:00 "mektupların açıldı" e-postası (iş idempotent, tekrar güvenli).
-- Hazırlık/demo için tek seferlik pencere: Render'da **ve** Cloudflare → velatree → Settings → Variables and Secrets'ta `SEASON_OVERRIDE_OPENS_AT/UNLOCK_AT/CLOSES_AT` (üçü birlikte, ISO tarih).
+- Hazırlık/demo için tek seferlik pencere: Render'da **ve** Cloudflare → Workers → velatree → Settings → Variables'ta `SEASON_OVERRIDE_OPENS_AT/UNLOCK_AT/CLOSES_AT` (üçü birlikte, ISO tarih).
 
 ## 9. Yayın öncesi kontrol listesi
 - [ ] `PUBLIC_LEGAL_NAME`, `PUBLIC_LEGAL_ADDRESS` dolu; politika metinlerini bir hukukçuya okut.
@@ -95,4 +95,4 @@ Herhangi bir SMTP sağlayıcısı (Brevo, Resend, Mailgun, Postmark…). `no-rep
 - [ ] Atlas yedeği planı (M0'da otomatik yedek yok).
 
 ## Maliyet
-Render ücretsiz (uyur) · Atlas M0 · Cloudflare Pages + Worker ücretsiz kotalar · Oracle Always Free (20 GB) · SMTP ücretsiz katman · Dodo işlem başına komisyon. Yoğun sezon (Aralık) için Render Starter (uyumayan) önerilir; kapalı sezonda tekrar ücretsize dönülebilir.
+Render ücretsiz (uyur) · Atlas M0 · Cloudflare Workers ücretsiz kotası (statik dosyalar sınırsız) · Oracle Always Free (20 GB) · SMTP ücretsiz katman · Dodo işlem başına komisyon. Yoğun sezon (Aralık) için Render Starter (uyumayan) önerilir; kapalı sezonda tekrar ücretsize dönülebilir.

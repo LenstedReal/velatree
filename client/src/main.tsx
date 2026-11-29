@@ -115,7 +115,7 @@ async function start() {
       setCsrf(session.csrfToken);
       syncServerTime(session.serverTime);
     } catch {
-      boot?.fail('Oturum bilgisi alınamadı. Bağlantını kontrol edip yeniden dene.');
+      boot?.fail('Sayfa yüklenemedi. İnternetini kontrol edip yeniden dener misin?');
       return;
     }
   }

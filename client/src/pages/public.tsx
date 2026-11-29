@@ -45,7 +45,7 @@ export function Landing() {
               <Link to="/discover" className="btn btn--secondary btn--lg">Ağaçları keşfet</Link>
             </div>
             {season && season.phase === 'open' && <Countdown target={season.unlockAt} />}
-            <div className="hero__meta"><span>GERÇEK 3D</span><span>ŞİFRELİ MEKTUPLAR</span><span>SUNUCU KİLİDİ</span><span>MOBİL UYUMLU</span></div>
+            <div className="hero__meta"><span>GERÇEK 3D</span><span>MÜHÜRLÜ MEKTUPLAR</span><span>YILBAŞI SÜRPRİZİ</span><span>HER CİHAZDA</span></div>
           </div>
           <div className={`hero__stage ${liveReady ? 'is-live' : ''}`}>
             <picture className="hero__still">
@@ -65,7 +65,7 @@ export function Landing() {
       <section className="section shell season-strip" aria-label="Sezon takvimi">
         {[
           ['24 KASIM', 'Sezon açılır', 'Ağaçlar kurulur, bağlantılar paylaşılır; süs, mektup ve hediyeler toplanır.'],
-          ['1 OCAK · 00:00', 'Mühürler açılır', 'Tüm mektuplar ve hediyeler aynı saniyede, sunucu saatiyle açılır.'],
+          ['1 OCAK · 00:00', 'Mühürler açılır', 'Tüm mektuplar ve hediyeler gece yarısı, herkes için aynı anda açılır.'],
           ['31 OCAK', 'Sezon kapanır', 'Site gelecek sezona kadar dinlenir; verilerini istediğin an indirebilirsin.'],
         ].map(([d, t, p]) => <article key={d} className="glass season-strip__item"><span className="mono">{d}</span><b>{t}</b><p>{p}</p></article>)}
       </section>
@@ -76,7 +76,7 @@ export function Landing() {
           {[
             ['01 · KUR', 'Ağacını kur', 'Ağaç modelini, sahneyi ve tepe süsünü seç. Gizliliğini sen belirle: herkese açık, bağlantıyla ya da özel.'],
             ['02 · PAYLAŞ', 'Bağlantını paylaş', 'Tek bağlantı yeter. Arkadaşların ağacına süs asar, anonim ya da isimli not ve mektup bırakır.'],
-            ['03 · AÇ', 'Yılbaşında aç', 'Mektuplar sunucuda mühürlü bekler. 1 Ocak 00:00’da kilit kalkar; zarflar açılır, mühürler kırılır.'],
+            ['03 · AÇ', 'Yılbaşında aç', 'Mektuplar mühürlü bekler. 1 Ocak 00:00’da mühürler kırılır, zarflar tek tek açılır.'],
           ].map(([n, t, d]) => (
             <article key={n} className="step glass card--hover"><span className="step__n">{n}</span><h3>{t}</h3><p>{d}</p></article>
           ))}
@@ -103,15 +103,12 @@ export function Landing() {
           <div className="stack" style={{ gap: 18 }}>
             <span className="eyebrow eyebrow--gold">03 / MÜHÜRLÜ MEKTUPLAR</span>
             <h2 className="h2">Saatini ileri almak işe yaramaz.</h2>
-            <p className="lead" style={{ margin: 0 }}>Mektupların içeriği veritabanında şifreli saklanır ve kilit açılana kadar hiçbir yanıtta — ağaç sahibine bile — gönderilmez. Kilit, telefonunun değil sunucunun saatine bağlıdır.</p>
-            <div className="terminal" aria-label="Kilit nasıl çalışır">
-              <div className="terminal__head"><span /><span /><span /><small>seal.log</small></div>
-              <div className="terminal__body">
-                <p><i>01</i><b>MÜHÜR</b><span>AES-256-GCM · mesaj başına anahtar bağlamı</span></p>
-                <p><i>02</i><b>KİLİT</b><span>1 Ocak 00:00 · Europe/Istanbul · sunucu saati</span></p>
-                <p><i>03</i><b>ERİŞİM</b><span>Yalnızca ağaç sahibi · yalnızca kilitten sonra</span></p>
-              </div>
-            </div>
+            <p className="lead" style={{ margin: 0 }}>Yılbaşına kadar mektupları kimse okuyamaz, ağacın sahibi bile. Telefonunun saatini ileri almak da işe yaramaz: mühürler herkes için aynı anda, İstanbul saatiyle gece yarısı kırılır.</p>
+            <ol className="seal-steps" aria-label="Bir mektubun yolculuğu">
+              <li><b>Mühürlenir</b><span>Mektup yazıldığı anda zarfa girer ve mühürlenir.</span></li>
+              <li><b>Bekler</b><span>Yılbaşına kadar ağacın dalında, açılmadan bekler.</span></li>
+              <li><b>Açılır</b><span>1 Ocak 00:00’da mühür kırılır; mektubu yalnızca ağacın sahibi okur.</span></li>
+            </ol>
             <button className="btn btn--secondary" style={{ justifySelf: 'start' }} onClick={() => setOpened((o) => !o)}>{opened ? 'Zarfı kapat' : 'Örnek zarfı aç'}</button>
           </div>
           <Envelope open={opened} seal="V">Sevgili Elif, bu yıl da ışığın hep yanında olsun. Yeni yılın ilk mektubu senden yana. — Deniz</Envelope>
@@ -126,7 +123,7 @@ export function Landing() {
             ['✉️', 'Not, mektup ve hediye', 'Kısa notlar, uzun mektuplar ya da ağacın dibine kartlı bir hediye kutusu.'],
             ['🎁', 'Hediye açılışı', '1 Ocak’ta kurdeleler çözülür, kutular tek tek açılır.'],
             ['🦉', 'Pırıl', 'Ağacına gelen her mektupla büyüyen kar baykuşu: atkı, bere, fener, taç.'],
-            ['❄', 'Kar taneleri', 'Etkileşimle kazanılan, satılmayan sezon parası; özel süsleri açar.'],
+            ['❄', 'Kar taneleri', 'Ağaçları süsledikçe biriken sezon parası; özel süsleri açar. Parayla satılmaz.'],
             ['👥', 'Arkadaşlar', 'Kullanıcı adıyla ekle; yalnızca arkadaşlara açık ağaçlar kur.'],
             ['🏆', 'Top 100', 'Sezonun en çok süslenen herkese açık ağaçları.'],
             ['📸', 'Hikâye görseli', 'Ağacını tek dokunuşla dikey hikâye görseline dönüştür.'],
@@ -153,11 +150,11 @@ export function Landing() {
         <span className="eyebrow">06 / SIK SORULANLAR</span>
         <h2 className="h2" style={{ margin: '12px 0 18px' }}>Merak ettiklerin</h2>
         {[
-          ['Mektupları 1 Ocak’tan önce okuyabilir miyim?', 'Hayır — kimse okuyamaz, sen de dahil. İçerik sunucuda şifreli tutulur ve kilit 1 Ocak 00:00’da (İstanbul) sunucu saatine göre açılır.'],
+          ['Mektupları 1 Ocak’tan önce okuyabilir miyim?', 'Hayır, kimse okuyamaz, sen de. Mektuplar yılbaşı gecesi 00:00’da (İstanbul saatiyle) hep birlikte açılır.'],
           ['Mesaj bırakmak için hesap gerekiyor mu?', 'Ağaç sahibi izin verdiyse misafir olarak anonim ya da adını yazarak bırakabilirsin. Hesabınla bırakırsan adın doğrulanmış görünür.'],
           ['Ağacım kimlere görünür?', 'Herkese açık ağaçlar Keşfet’te listelenebilir. “Bağlantıyla” seçeneğinde yalnızca bağlantıyı bilenler görür. Özel ağacı yalnızca sen görürsün.'],
           ['Rahatsız edici bir mesaj gelirse?', 'Mesajı gizleyebilir, silebilir, raporlayabilir ve göndereni engelleyebilirsin. Engellenen kişi ağaçlarına yeniden mesaj bırakamaz.'],
-          ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeleri Merchant of Record olarak Dodo Payments işler.'],
+          ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeleri güvenli ödeme ortağımız Dodo Payments alır.'],
           ['Verilerimi silebilir miyim?', 'Evet. Ayarlar → Gizlilik ve veri bölümünden tüm verilerini indirebilir ya da hesabını kalıcı olarak silebilirsin.'],
         ].map(([q, a]) => (<details key={q}><summary>{q}</summary><p>{a}</p></details>))}
       </section>
@@ -227,7 +224,7 @@ export function Top100() {
   );
 }
 
-/** Sezon kapalıyken (1 Şubat – 23 Kasım) tüm site bu sayfayı gösterir; sunucu uyandırılmaz. */
+/** Sezon kapalıyken (1 Şubat – 23 Kasım) tüm site bu sayfayı gösterir; API sunucusu uyandırılmaz. */
 export function ClosedSeason() {
   useTitle('Sezon dinleniyor');
   const { season } = useSeason();

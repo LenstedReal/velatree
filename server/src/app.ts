@@ -7,7 +7,7 @@ import type { Database } from './db/types.ts';
 import { createMemoryDatabase } from './db/memory.ts';
 import { createMongoDatabase } from './db/mongo.ts';
 import {
-  RateLimiter, apiNotFound, clientIp, errorHandler, originGuard, requestContext, requireJson, securityHeaders, type AppLike, type ExpressLike, type Handler,
+  RateLimiter, apiNotFound, clientIp, edgeOnly, errorHandler, originGuard, requestContext, requireJson, securityHeaders, type AppLike, type ExpressLike, type Handler,
 } from './http/kit.ts';
 import { createMailer } from './mail/mailer.ts';
 import { createLogger, createSealer, systemClock, type Clock, type Logger } from './lib/util.ts';
@@ -60,7 +60,7 @@ export function buildApp(deps: Deps, express: ExpressLike): AppLike {
   app.disable('x-powered-by');
 
   // 1) Her istek: kimlik, güvenlik başlıkları, gerçek IP
-  app.use(requestContext(log), securityHeaders(config), clientIp(config));
+  app.use(requestContext(log), securityHeaders(config), clientIp(config), edgeOnly(config));
 
   // 2) Ham gövde isteyen uçlar (JSON ayrıştırıcıdan ÖNCE)
   app.post('/api/v1/billing/webhooks/dodo', express.raw({ type: '*/*', limit: '256kb' }), dodoWebhookHandler(deps));

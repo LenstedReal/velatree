@@ -68,10 +68,10 @@ export function registerSocialRoutes(router: RouterLike, deps: Deps) {
   router.post('/friends/:userId/respond', requireUser(), async (req, res) => {
     const me = mustUser(req);
     const other = req.params.userId ?? '';
-    if (!uuidPattern.test(other)) throw fail.notFound('İstek bulunamadı.');
+    if (!uuidPattern.test(other)) throw fail.notFound('Bu arkadaşlık isteği artık yok.');
     const { accept } = parse(friendRespondSchema, req.body);
     const link = await db.friendships.findOne({ _id: pairId(me._id, other), status: 'pending', receiverId: me._id });
-    if (!link) throw fail.notFound('İstek bulunamadı.');
+    if (!link) throw fail.notFound('Bu arkadaşlık isteği artık yok.');
     if (accept) await db.friendships.updateOne({ _id: link._id }, { $set: { status: 'accepted', respondedAt: clock.date() } });
     else await db.friendships.deleteOne({ _id: link._id });
     send(res, 200, { status: accept ? 'accepted' : 'declined' });

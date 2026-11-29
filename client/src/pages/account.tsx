@@ -3,6 +3,7 @@ import { AVATARS } from '../../../shared/catalog.ts';
 import type { SessionPayload } from '../../../shared/types.ts';
 import { ApiError, Link, PUBLIC, api, errorText, formatDate, navigate, useAsync, useLocation, useSession, useTitle, useToast } from '../lib/core.tsx';
 import { AVATAR_EMOJI, Button, ErrorState, Field, Modal, PasswordInput, RequireUser } from '../ui.tsx';
+import { useHumanCheck } from '../components/turnstile.tsx';
 
 function AuthCard({ eyebrow, title, intro, children, foot }: { eyebrow: string; title: string; intro: string; children: ReactNode; foot?: ReactNode }) {
   return (
@@ -27,14 +28,15 @@ export function Login() {
   const { search } = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const human = useHumanCheck('login');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true); setError('');
     try {
-      set(await api<SessionPayload>('POST', '/auth/login', { email: f.get('email'), password: f.get('password') }));
+      set(await api<SessionPayload>('POST', '/auth/login', await human.withToken({ email: f.get('email'), password: f.get('password') })));
       navigate(nextPath(search), true);
-    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) { setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
     <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to="/register" className="btn btn--link">Kayıt ol</Link></>}>
@@ -42,6 +44,7 @@ export function Login() {
         {error && <div className="alert alert--error" role="alert">{error}</div>}
         <Field label="E-posta"><input className="input" name="email" type="email" autoComplete="email" required placeholder="sen@ornek.com" /></Field>
         <Field label="Şifre" aside={<Link to="/forgot-password" className="btn btn--link" >Şifremi unuttum</Link>}><PasswordInput name="password" autoComplete="current-password" required /></Field>
+        {human.widget}
         <Button busy={busy} className="btn btn--primary btn--block btn--lg" type="submit">Giriş yap</Button>
       </form>
     </AuthCard>
@@ -54,14 +57,15 @@ export function Register() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const human = useHumanCheck('register');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true); setErrors({}); setError('');
     try {
-      set(await api<SessionPayload>('POST', '/auth/register', { displayName: f.get('displayName'), email: f.get('email'), password: f.get('password'), acceptTerms: f.get('terms') === 'on', ageConfirmed: f.get('age') === 'on' }));
+      set(await api<SessionPayload>('POST', '/auth/register', await human.withToken({ displayName: f.get('displayName'), email: f.get('email'), password: f.get('password'), acceptTerms: f.get('terms') === 'on', ageConfirmed: f.get('age') === 'on' })));
       navigate('/trees/new?welcome=1', true);
-    } catch (err) { setErrors(fieldErrors(err)); setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) { setErrors(fieldErrors(err)); setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
     <AuthCard eyebrow="HESAP / KAYIT" title="Ağacını kur." intro="Bir dakikadan kısa sürer. Doğrulama bağlantısını e-postana göndereceğiz." foot={<>Zaten hesabın var mı? <Link to="/login" className="btn btn--link">Giriş yap</Link></>}>
@@ -74,6 +78,7 @@ export function Register() {
         {errors.acceptTerms && <span className="field__error">{errors.acceptTerms}</span>}
         <label className="check"><input type="checkbox" name="age" required /><span>13 yaşından büyüğüm. (18 yaş altıysan satın alımlar için veli onayı gerekir.)</span></label>
         {errors.ageConfirmed && <span className="field__error">{errors.ageConfirmed}</span>}
+        {human.widget}
         <Button busy={busy} className="btn btn--gold btn--block btn--lg" type="submit">Hesabımı oluştur</Button>
       </form>
     </AuthCard>
@@ -85,10 +90,12 @@ export function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+  const human = useHumanCheck('forgot');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const email = new FormData(e.currentTarget).get('email');
     setBusy(true); setError('');
-    try { await api('POST', '/auth/forgot-password', { email: new FormData(e.currentTarget).get('email') }); setDone(true); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    try { await api('POST', '/auth/forgot-password', await human.withToken({ email })); setDone(true); } catch (err) { setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
     <AuthCard eyebrow="HESAP / KURTARMA" title="Şifreni sıfırla." intro="E-posta adresini yaz; hesabın varsa 30 dakika geçerli bir bağlantı göndereceğiz." foot={<Link to="/login" className="btn btn--link">Girişe dön</Link>}>
@@ -96,6 +103,7 @@ export function ForgotPassword() {
         <form className="stack" onSubmit={submit} noValidate>
           {error && <div className="alert alert--error" role="alert">{error}</div>}
           <Field label="E-posta"><input className="input" name="email" type="email" autoComplete="email" required /></Field>
+          {human.widget}
           <Button busy={busy} className="btn btn--primary btn--block btn--lg" type="submit">Bağlantı gönder</Button>
         </form>
       )}
@@ -123,7 +131,7 @@ export function ResetPassword() {
     try { await api('POST', '/auth/reset-password', { token, password: f.get('password') }); setDone(true); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   }
   return (
-    <AuthCard eyebrow="HESAP / YENİ ŞİFRE" title="Yeni şifreni belirle." intro="Şifren değişince tüm cihazlardaki oturumların kapanır.">
+    <AuthCard eyebrow="HESAP / YENİ ŞİFRE" title="Yeni şifreni belirle." intro="Şifren değişince diğer tüm cihazlarda çıkış yapılır.">
       {!token ? <div className="alert alert--error"><span>Bağlantı eksik ya da bozuk. <Link to="/forgot-password">Yeni bağlantı iste</Link>.</span></div> : done ? (
         <div className="stack"><div className="alert alert--success">Şifren güncellendi.</div><Link to="/login" className="btn btn--primary">Giriş yap</Link></div>
       ) : (
@@ -208,17 +216,17 @@ function SettingsInner() {
 
       <section className="glass card stack">
         <h2 className="h3">Şifre ve güvenlik</h2>
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; void run('pw', async () => { set(await api<SessionPayload>('POST', '/auth/change-password', { currentPassword: f.get('current'), newPassword: f.get('next') })); form.reset(); toast('success', 'Şifren değişti; diğer cihazlardaki oturumlar kapatıldı.'); sessions.reload(); }); }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; void run('pw', async () => { set(await api<SessionPayload>('POST', '/auth/change-password', { currentPassword: f.get('current'), newPassword: f.get('next') })); form.reset(); toast('success', 'Şifren değişti; diğer cihazlarda çıkış yapıldı.'); sessions.reload(); }); }}>
           <div className="grid-2"><Field label="Mevcut şifre"><PasswordInput name="current" autoComplete="current-password" required /></Field><Field label="Yeni şifre"><PasswordInput name="next" autoComplete="new-password" required minLength={8} /></Field></div>
           <Button busy={busy === 'pw'} className="btn btn--secondary" style={{ justifySelf: 'start' }} type="submit">Şifremi değiştir</Button>
         </form>
         <hr className="divider" />
-        <div className="row between"><b>Açık oturumlar</b><Button busy={busy === 'all'} className="btn btn--ghost btn--sm" onClick={() => run('all', async () => { await api('POST', '/auth/logout-all', {}); await refresh(); navigate('/login'); })}>Tüm cihazlardan çık</Button></div>
+        <div className="row between"><b>Giriş yapılan cihazlar</b><Button busy={busy === 'all'} className="btn btn--ghost btn--sm" onClick={() => run('all', async () => { await api('POST', '/auth/logout-all', {}); await refresh(); navigate('/login'); })}>Tüm cihazlardan çık</Button></div>
         {sessions.error && <ErrorState text={sessions.error.message} onRetry={sessions.reload} />}
         {sessions.data?.items.map((s) => (
           <div key={s.id} className="row between" style={{ fontSize: 13 }}>
             <span><b>{/Mobile|Android|iPhone/.test(s.userAgent) ? '📱' : '💻'} {s.userAgent.split(' ')[0] || 'Bilinmeyen cihaz'}</b> {s.current && <span className="badge badge--green">Bu cihaz</span>}<br /><span className="muted">Son görülme {formatDate(s.lastSeenAt)} · {s.ipPrefix}</span></span>
-            {!s.current && <button className="btn btn--ghost btn--sm" onClick={() => run('s' + s.id, async () => { await api('DELETE', `/auth/sessions/${s.id}`); sessions.reload(); })}>Kapat</button>}
+            {!s.current && <button className="btn btn--ghost btn--sm" onClick={() => run('s' + s.id, async () => { await api('DELETE', `/auth/sessions/${s.id}`); sessions.reload(); })}>Çıkış yap</button>}
           </div>
         ))}
       </section>
@@ -253,7 +261,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Hesabı sil" onClose={onClose}>
       <h2 className="h3" style={{ marginBottom: 10 }}>Hesabını kalıcı olarak sil</h2>
-      <p className="muted" style={{ fontSize: 14 }}>Ağaçların, ağaçlarına bırakılan tüm mektuplar ve oturumların silinir. Başkalarına bıraktığın mesajlar “Anonim” olarak kalır. Bu işlem geri alınamaz.</p>
+      <p className="muted" style={{ fontSize: 14 }}>Ağaçların ve ağaçlarına bırakılan tüm mektuplar silinir, tüm cihazlarda çıkış yapılır. Başkalarına bıraktığın mesajlar “Anonim” olarak kalır. Bu işlem geri alınamaz.</p>
       <form className="stack" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setError(''); try { await api('DELETE', '/users/me', { password: f.get('password'), confirm: f.get('confirm') }); await refresh(); navigate('/'); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }}>
         {error && <div className="alert alert--error">{error}</div>}
         <Field label="Şifren"><PasswordInput name="password" autoComplete="current-password" required /></Field>

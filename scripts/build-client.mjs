@@ -1,5 +1,5 @@
 // İstemci derlemesi (esbuild): hash'li paketler, satır içi yükleme ekranı,
-// CSP özetleri, Cloudflare Pages `_headers` / `_routes.json` ve ads.txt üretimi.
+// CSP özetleri, Cloudflare `_headers` ve ads.txt üretimi.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile, readdir } from 'node:fs/promises';
@@ -33,7 +33,7 @@ await mkdir(out, { recursive: true });
 const shared = { bundle: true, minify: prod, target: ['es2022', 'safari16'], legalComments: 'none', logLevel: 'warning', nodePaths: [path.join(root, 'node_modules'), '/opt/npm-tools/node_modules'] };
 
 // 1) Yükleme ekranı (satır içi IIFE)
-const boot = await build({ ...shared, entryPoints: [path.join(root, 'client/src/boot/boot.ts')], format: 'iife', write: false });
+const boot = await build({ ...shared, entryPoints: [path.join(root, 'client/src/boot/boot.ts')], format: 'iife', write: false, define: { __PUBLIC__: JSON.stringify({ TURNSTILE_SITE_KEY: env.PUBLIC_TURNSTILE_SITE_KEY || '' }) } });
 const bootJs = boot.outputFiles[0].text.trim();
 const bootHash = createHash('sha256').update(bootJs).digest('base64');
 
@@ -74,7 +74,7 @@ await writeFile(path.join(out, 'index.html'), html);
 // 4) Statik dosyalar
 await cp(path.join(root, 'client/public'), out, { recursive: true });
 
-// 5) Cloudflare Pages başlıkları ve yönlendirme kuralları
+// 5) Cloudflare statik dosya başlıkları (_headers)
 const assetsOrigin = /^https?:\/\//.test(pub.ASSETS_BASE_URL) ? new URL(pub.ASSETS_BASE_URL).origin : undefined;
 const headers = htmlSecurityHeaders({ assetsOrigin, adsense: Boolean(pub.ADSENSE_CLIENT), turnstile: Boolean(pub.TURNSTILE_SITE_KEY), inlineScriptHashes: [bootHash], reportOnly: env.PUBLIC_CSP_MODE === 'report-only', upgradeInsecure: true });
 const block = (pattern, h) => `${pattern}\n${Object.entries(h).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`;
@@ -86,9 +86,8 @@ await writeFile(
     block('/index.html', { 'Cache-Control': 'no-cache' }),
   ].join('\n'),
 );
-await writeFile(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }, null, 2));
-// _redirects YOK: kökte 404.html olmadığı için Pages zaten SPA moduna geçer ve bilinmeyen yolları
-// index.html ile yanıtlar. `/* /index.html 200` kuralını Pages "sonsuz döngü" diye reddeder.
+// _redirects YOK: site Worker'ı (edge/site/wrangler.toml) tek sayfa uygulaması kipindedir; bilinmeyen
+// yolları index.html ile yanıtlar. /api/* yalnızca Worker'a gider (run_worker_first).
 await writeFile(path.join(out, 'csp-boot-hash.txt'), `sha256-${bootHash}\n`);
 if (pub.ADSENSE_CLIENT) await writeFile(path.join(out, 'ads.txt'), `google.com, ${pub.ADSENSE_CLIENT.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
 

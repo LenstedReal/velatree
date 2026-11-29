@@ -41,6 +41,7 @@ export const registerSchema = z
     displayName: displayNameSchema,
     acceptTerms: mustBeTrue('Devam etmek için Kullanım Koşulları ve Gizlilik Politikası’nı kabul etmelisin.'),
     ageConfirmed: mustBeTrue('Hizmeti kullanmak için en az 13 yaşında olmalısın.'),
+    turnstileToken: z.string().max(4096).optional(),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -50,8 +51,8 @@ export const registerSchema = z
     }
   });
 
-export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Şifre gerekli.').max(128) }).strict();
-export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Şifre gerekli.').max(128), turnstileToken: z.string().max(4096).optional() }).strict();
+export const forgotPasswordSchema = z.object({ email: emailSchema, turnstileToken: z.string().max(4096).optional() }).strict();
 export const tokenSchema = z.string().min(20, 'Bağlantı geçersiz.').max(200, 'Bağlantı geçersiz.').regex(/^[\w-]+$/, 'Bağlantı geçersiz.');
 export const verifyEmailSchema = z.object({ token: tokenSchema }).strict();
 export const resetPasswordSchema = z.object({ token: tokenSchema, password: passwordSchema }).strict();

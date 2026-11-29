@@ -16,6 +16,7 @@
     <link rel="canonical" href="%APP_URL%" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="version" content="%VERSION%" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
@@ -25,53 +26,44 @@
         background: radial-gradient(1100px 620px at 50% 115%, rgba(255,184,107,.14), transparent 60%), radial-gradient(900px 520px at 12% -10%, rgba(125,65,255,.16), transparent 62%), radial-gradient(800px 480px at 92% 6%, rgba(0,215,255,.1), transparent 58%), #04050a;
         transition: opacity .9s cubic-bezier(.16,1,.3,1), filter .9s cubic-bezier(.16,1,.3,1); }
       #boot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .boot__panel { position: relative; z-index: 1; display: grid; gap: 22px; width: min(440px, calc(100% - 40px)); margin-top: min(46vh, 380px); text-align: center; }
-      .boot__mark { font: 600 clamp(26px, 6vw, 40px)/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .34em; padding-left: .34em; background: linear-gradient(100deg, #fff4d6, #f6c661 45%, #ffd9a0); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 40px rgba(246,198,97,.18); }
-      .boot__sub { margin-top: 8px; font: 500 10px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .32em; color: #8c93a8; }
-      .boot__card { text-align: left; padding: 14px 16px 12px; border: 1px solid rgba(166,183,220,.14); border-radius: 16px; background: rgba(6,8,14,.66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 18px 55px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); font-family: "JetBrains Mono", ui-monospace, monospace; }
-      .boot__row { display: grid; grid-template-columns: 22px 64px 1fr; gap: 8px; align-items: center; padding: 7px 0; font-size: 11px; border-bottom: 1px solid rgba(255,255,255,.04); }
-      .boot__row:last-of-type { border: 0; }
-      .boot__row b { color: #55e7ff; font-weight: 500; letter-spacing: .08em; }
-      .boot__row span[data-detail] { color: #a8aec0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-      .boot__dot { width: 7px; height: 7px; border-radius: 50%; background: #3a4154; margin-left: 4px; }
-      [data-state="run"] .boot__dot { background: #ffd166; box-shadow: 0 0 10px rgba(255,209,102,.8); animation: bootPulse 1s ease-in-out infinite; }
-      [data-state="ok"] .boot__dot { background: #5cf2b0; box-shadow: 0 0 10px rgba(92,242,176,.7); }
-      [data-state="err"] .boot__dot { background: #ff6f91; box-shadow: 0 0 10px rgba(255,111,145,.7); }
-      .boot__meter { position: relative; height: 2px; margin: 12px 0 8px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.07); }
-      .boot__bar { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #55e7ff, #f6c661); box-shadow: 0 0 12px rgba(85,231,255,.6); transition: transform .8s cubic-bezier(.16,1,.3,1); }
-      .boot__foot { display: flex; justify-content: space-between; gap: 12px; color: #6c7489; font-size: 10px; letter-spacing: .06em; }
-      .boot__tip { min-height: 18px; color: #c9cfdd; font-size: 12px; line-height: 1.5; }
-      .boot__error { padding: 12px 14px; border: 1px solid rgba(255,111,145,.3); border-radius: 12px; background: rgba(255,111,145,.07); color: #ffd1dc; font-size: 12px; line-height: 1.6; }
-      .boot__error button { margin-top: 8px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; color: #fff; background: rgba(255,255,255,.06); font: inherit; cursor: pointer; }
-      .boot--ignite .boot__panel { opacity: 0; transform: translateY(10px); transition: all .6s ease; }
+      .boot__panel { position: relative; z-index: 1; display: grid; justify-items: center; gap: 16px; width: min(460px, calc(100% - 40px)); margin-top: min(48vh, 400px); text-align: center; transition: opacity .6s ease, transform .6s ease; }
+      .boot__mark { white-space: nowrap; font: 600 clamp(26px, 6.4vw, 40px)/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .32em; padding-left: .32em; background: linear-gradient(100deg, #fff4d6, #f6c661 45%, #ffd9a0); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 40px rgba(246,198,97,.18); }
+      .boot__sub { margin-top: 10px; font: 500 11px/1 Inter, system-ui, sans-serif; letter-spacing: .6em; padding-left: .6em; color: #9aa1b5; }
+      .boot__meter { position: relative; width: min(240px, 70%); height: 2px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.08); }
+      .boot__bar { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #ffe2a8, #f6c661, #ff9f6b); box-shadow: 0 0 14px rgba(246,198,97,.7); transition: transform 1s cubic-bezier(.16,1,.3,1); }
+      .boot__line { min-height: 22px; margin: 0; color: #e7eaf3; font: 400 italic clamp(16px, 4.2vw, 19px)/1.4 "Cormorant Garamond", Georgia, serif; letter-spacing: .02em; transition: opacity .45s ease; }
+      .boot__line.is-fading { opacity: 0; }
+      .boot__count { margin: -6px 0 0; color: #f6c661; font: 600 10.5px/1 Inter, system-ui, sans-serif; letter-spacing: .28em; text-transform: uppercase; }
+      .boot__check { display: grid; justify-items: center; gap: 10px; width: 100%; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .5s ease, opacity .4s ease; }
+      .boot__check.is-on { max-height: 200px; opacity: 1; }
+      .boot__check p { margin: 0; color: #c9cfdd; font-size: 13px; }
+      .boot__widget { width: 100%; display: grid; justify-items: center; }
+      .boot__error { display: grid; gap: 10px; justify-items: center; padding: 12px 16px; border: 1px solid rgba(255,209,102,.22); border-radius: 14px; background: rgba(10,12,20,.6); color: #f1e6cf; font-size: 13px; line-height: 1.55; }
+      .boot__error[hidden] { display: none; }
+      .boot__error button { padding: 8px 16px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; color: #fff; background: rgba(255,255,255,.07); font: inherit; cursor: pointer; }
+      .boot--ignite .boot__panel { opacity: 0; transform: translateY(10px); }
       .boot--leave { opacity: 0; filter: blur(6px) brightness(1.4); pointer-events: none; }
-      @keyframes bootPulse { 50% { opacity: .35; } }
-      @media (prefers-reduced-motion: reduce) { #boot, .boot__bar { transition-duration: .01ms; } [data-state="run"] .boot__dot { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #boot, .boot__bar, .boot__line, .boot__panel, .boot__check { transition-duration: .01ms; } }
     </style>
     %CSS%
   </head>
   <body>
-    <div id="boot" role="status" aria-live="polite" aria-label="%APP_NAME% yükleniyor">
+    <div id="boot" role="status" aria-live="polite" aria-label="%APP_NAME% açılıyor">
       <canvas id="boot-canvas" aria-hidden="true"></canvas>
       <div class="boot__panel">
         <div>
           <div class="boot__mark">VELA GLOW</div>
-          <div class="boot__sub" id="boot-season">TREE · SEZON %SEASON%</div>
+          <div class="boot__sub">TREE</div>
         </div>
-        <div class="boot__card">
-          <div class="boot__row" data-step="edge" data-state="ok"><i class="boot__dot"></i><b>EDGE</b><span data-detail>Bağlanıldı</span></div>
-          <div class="boot__row" data-step="server" data-state="wait"><i class="boot__dot"></i><b>SUNUCU</b><span data-detail>Bekleniyor</span></div>
-          <div class="boot__row" data-step="data" data-state="wait"><i class="boot__dot"></i><b>VERİ</b><span data-detail>Bekleniyor</span></div>
-          <div class="boot__row" data-step="app" data-state="wait"><i class="boot__dot"></i><b>SAHNE</b><span data-detail>Bekleniyor</span></div>
-          <div class="boot__meter" role="progressbar" aria-label="Yükleme ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-bar" class="boot__bar"></div></div>
-          <div class="boot__foot"><span>SÜRE <span id="boot-elapsed">00:00</span></span><span>V %VERSION%</span></div>
-        </div>
-        <div id="boot-tip" class="boot__tip">Işıklar yanıyor…</div>
-        <div id="boot-error" class="boot__error" hidden><span data-msg>Sunucu şu an yanıt vermiyor. Biz denemeye devam ediyoruz.</span><br /><button id="boot-retry" type="button">Yeniden dene</button></div>
+        <div class="boot__meter" role="progressbar" aria-label="Açılış" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-bar" class="boot__bar"></div></div>
+        <p id="boot-line" class="boot__line">Işıklar yanıyor…</p>
+        <p id="boot-count" class="boot__count" hidden></p>
+        <div id="boot-check" class="boot__check"><p>Kutucuğa dokun, hemen devam edelim.</p><div id="boot-widget" class="boot__widget"></div></div>
+        <div id="boot-error" class="boot__error" hidden><span data-msg>Bağlantı biraz yavaş görünüyor. Beklemeye devam ediyoruz.</span><button id="boot-retry" type="button">Yeniden dene</button></div>
       </div>
     </div>
     <div id="root"></div>
-    <noscript><p style="padding:24px;color:#fff;font-family:system-ui">%APP_NAME% için JavaScript gerekli.</p></noscript>
+    <noscript><p style="padding:24px;color:#fff;font-family:system-ui">%APP_NAME%’yi görebilmek için tarayıcında JavaScript’in açık olması gerekiyor.</p></noscript>
     <script>%BOOT_JS%</script>
     %JS%
   </body>

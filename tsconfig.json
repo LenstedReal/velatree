@@ -16,5 +16,5 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["server/src/**/*.ts", "shared/**/*.ts", "tests/server/**/*.ts"]
+  "include": ["server/src/**/*.ts", "shared/**/*.ts", "tests/server/**/*.ts", "tests/edge/**/*.ts"]
 }

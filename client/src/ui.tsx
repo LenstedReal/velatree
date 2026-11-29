@@ -129,7 +129,7 @@ export function ConsentBanner() {
   return (
     <div className="consent glass" role="dialog" aria-label="Çerez tercihleri">
       <b>Çerez tercihlerin</b>
-      <span className="muted">Oturumun için zorunlu çerezler kullanırız. Sitenin altındaki tek reklam alanı için Google AdSense çerezleri yalnızca izin verirsen yüklenir. <Link to="/legal/cookies">Çerez Politikası</Link></span>
+      <span className="muted">Giriş yapabilmen için gerekli çerezleri kullanırız. Sayfanın altındaki tek reklam alanı için Google çerezleri yalnızca izin verirsen yüklenir. <Link to="/legal/cookies">Çerez Politikası</Link></span>
       <div className="row">
         <button className="btn btn--primary btn--sm" onClick={() => choose(true)}>Kabul et</button>
         <button className="btn btn--secondary btn--sm" onClick={() => choose(false)}>Yalnızca zorunlu</button>
@@ -175,7 +175,7 @@ export function Countdown({ target, label = 'Mektuplar açılıyor' }: { target:
   if (!diff) return <div className="countdown glass"><span className="countdown__label"><b className="text-gold">Mühürler kırıldı ✦</b>Mektuplar açık</span></div>;
   return (
     <div className="countdown glass" role="timer" aria-label={`${label}: ${parts[0][1]} gün kaldı`}>
-      <span className="countdown__label hide-sm">{label}<br /><span className="muted mono" style={{ fontSize: 10 }}>SUNUCU SAATİ</span></span>
+      <span className="countdown__label hide-sm">{label}<br /><span className="muted mono" style={{ fontSize: 10 }}>İSTANBUL SAATİYLE</span></span>
       {parts.map(([u, v]) => <span key={u} className="countdown__unit"><b>{String(v).padStart(2, '0')}</b><small>{u}</small></span>)}
     </div>
   );

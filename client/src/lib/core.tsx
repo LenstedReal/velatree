@@ -8,7 +8,7 @@ declare const __PUBLIC__: {
 };
 export const PUBLIC = __PUBLIC__;
 
-/** 3D varlık (model, doku, küçük görsel) adresi: Oracle Object Storage önündeki Worker ya da Pages kopyası. */
+/** 3D varlık (model, doku, küçük görsel) adresi: Oracle Object Storage önündeki Worker ya da sitenin kendi kopyası. */
 export const assetUrl = (rel: string) => `${PUBLIC.ASSETS_BASE_URL.replace(/\/$/, '')}/${rel.replace(/^\//, '')}`;
 
 // ── API ────────────────────────────────────────────────────────────
@@ -25,7 +25,19 @@ export const setCsrf = (t: string | null) => { csrfToken = t; };
 export const serverNow = () => Date.now() + serverOffset;
 export const syncServerTime = (serverTime: number) => { serverOffset = serverTime - Date.now(); };
 
+// Kapı çerezi (12 saat) dolarsa kısa kontrol sayfadan çıkmadan yenilenir ve istek bir kez tekrarlanır.
 export async function api<T>(method: string, path: string, body?: unknown, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
+  try {
+    return await apiOnce<T>(method, path, body, opts);
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.code !== 'GATE_REQUIRED' || !PUBLIC.TURNSTILE_SITE_KEY) throw err;
+    const { ensureGate } = await import('./gate.ts');
+    await ensureGate(PUBLIC.TURNSTILE_SITE_KEY).catch(() => { throw new ApiError(403, 'GATE_FAILED', 'Kısa kontrol tamamlanamadı. Sayfayı yenileyip tekrar dener misin?'); });
+    return apiOnce<T>(method, path, body, opts);
+  }
+}
+
+async function apiOnce<T>(method: string, path: string, body?: unknown, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (csrfToken && method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
@@ -53,10 +65,24 @@ export async function api<T>(method: string, path: string, body?: unknown, opts:
     }
   }
   if (lastError instanceof ApiError) throw lastError;
-  throw new ApiError(0, 'NETWORK', navigator.onLine ? 'Sunucuya ulaşılamadı. Biraz sonra tekrar dene.' : 'İnternet bağlantın yok gibi görünüyor.');
+  throw new ApiError(0, 'NETWORK', navigator.onLine ? 'Şu an bağlanamadık. Birazdan tekrar dener misin?' : 'İnternet bağlantın kopmuş gibi görünüyor.');
 }
 
-export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : 'Beklenmeyen bir hata oluştu.');
+// Ziyaretçiye teknik ayrıntı gösterilmez: bilinen durumlar sade cümlelere çevrilir.
+const FRIENDLY: Record<string, string> = {
+  HTTP_ERROR: 'Bir şeyler ters gitti. Birazdan tekrar dener misin?',
+  INTERNAL: 'Bir şeyler ters gitti. Birazdan tekrar dener misin?',
+  INTERNAL_ERROR: 'Bir şeyler ters gitti. Birazdan tekrar dener misin?',
+  UPSTREAM_UNAVAILABLE: 'Ağaçlar uyanıyor. Birkaç saniye sonra tekrar dener misin?',
+  EDGE_MISCONFIGURED: 'Kısa bir bakım yapıyoruz. Birazdan tekrar dener misin?',
+  EDGE_REQUIRED: 'Kısa bir bakım yapıyoruz. Birazdan tekrar dener misin?',
+  GATE_REQUIRED: 'Kısa bir bakım yapıyoruz. Birazdan tekrar dener misin?',
+};
+export const errorText = (e: unknown) => {
+  if (!(e instanceof ApiError)) return 'Bir şeyler ters gitti. Birazdan tekrar dener misin?';
+  if (e.code === 'NETWORK') return e.message;
+  return FRIENDLY[e.code] ?? (e.status >= 500 && !e.message ? FRIENDLY.HTTP_ERROR! : e.message);
+};
 
 // ── Oturum ─────────────────────────────────────────────────────────
 interface SessionCtx { session: SessionPayload | null; refresh(): Promise<void>; set(s: SessionPayload): void; logout(): Promise<void> }

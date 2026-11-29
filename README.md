@@ -32,8 +32,8 @@ Uçtan uca test: kayıt → doğrulama → 3D önizlemeli ağaç kurma → düze
 ## Mimari
 ```
 Ziyaretçi ─► Cloudflare DNS (IP yok, yalnızca CNAME'ler otomatik)
-   ├─ velatree.lenstedreal.xyz → Cloudflare Pages: site + yükleme ekranı (hiç uyumaz)
-   │     └─ /api/* → Pages Function (TS): sezon kenarda; kapalıysa 503, değilse → Render (Express 5) → MongoDB Atlas
+   ├─ velatree.lenstedreal.xyz → Cloudflare Worker: statik site + açılış ekranı (hiç uyumaz)
+   │     └─ /api/* → kenar kapısı (TS): sezon + Turnstile kapısı; kapalıysa 503, değilse → Render (Express 5) → MongoDB Atlas
    └─ assets.lenstedreal.xyz   → Worker → Oracle Object Storage (özel kova, PAR) + kenar önbelleği
                                   └─ cron: 31 Ara 23:50 ısıtma, 00:00 "mektupların açıldı" e-postası
 Dodo Payments ─webhook─► /api/v1/billing/webhooks/dodo
@@ -47,6 +47,6 @@ npm run dev -- --season=reveal   # 1 Ocak sonrasını taklit et (open | reveal |
 ```
 
 ## Yayına alma
-Adım adım: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — Cloudflare (Pages + Worker, IP girmeden), Render, MongoDB Atlas, Oracle Object Storage, Dodo Payments (`npm run dodo:setup`), SMTP, AdSense, Turnstile ve yayın öncesi kontrol listesi.
+Adım adım: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — Cloudflare (Worker'lar + Turnstile, IP girmeden), Render, MongoDB Atlas, Oracle Object Storage, Dodo Payments (`npm run dodo:setup`), SMTP, AdSense, Turnstile ve yayın öncesi kontrol listesi.
 
 Belgeler: [Mimari](docs/ARCHITECTURE.md) · [Veritabanı](docs/DATABASE.md) · [API](docs/API.md) · [3D motor ve varlıklar](docs/3D.md)

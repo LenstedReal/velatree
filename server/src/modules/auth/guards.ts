@@ -71,7 +71,7 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function assertCsrf(req: Req, session: SessionDoc) {
   const token = req.get('x-csrf-token');
-  if (!token || !safeEqual(token, session.csrfToken)) throw fail.forbidden('CSRF_INVALID', 'Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar dene.');
+  if (!token || !safeEqual(token, session.csrfToken)) throw fail.forbidden('CSRF_INVALID', 'Sayfa biraz eskimiş görünüyor. Yenileyip tekrar dener misin?');
 }
 
 export function requireUser(options: { verified?: boolean; admin?: boolean } = {}): Handler {

@@ -75,13 +75,13 @@ export class HttpError extends Error {
 }
 
 export const fail = {
-  badRequest: (code = 'BAD_REQUEST', message = 'İstek geçersiz.', details?: unknown) => new HttpError(400, code, message, details),
+  badRequest: (code = 'BAD_REQUEST', message = 'Bir şeyler eksik ya da hatalı görünüyor. Kontrol edip tekrar dener misin?', details?: unknown) => new HttpError(400, code, message, details),
   unauthenticated: (message = 'Bu işlem için giriş yapmalısın.') => new HttpError(401, 'UNAUTHENTICATED', message),
   forbidden: (code = 'FORBIDDEN', message = 'Bu işlem için yetkin yok.', details?: unknown) => new HttpError(403, code, message, details),
   notFound: (message = 'Aradığın kayıt bulunamadı.') => new HttpError(404, 'NOT_FOUND', message),
   conflict: (code: string, message: string, details?: unknown) => new HttpError(409, code, message, details),
   locked: (message: string, details?: unknown) => new HttpError(423, 'LOCKED', message, details),
-  tooMany: (retryAfterSec: number, message = 'Çok fazla istek gönderdin. Biraz bekleyip tekrar dene.') =>
+  tooMany: (retryAfterSec: number, message = 'Biraz hızlı gittin! Bir dakika bekleyip tekrar dene.') =>
     new HttpError(429, 'RATE_LIMITED', message, { retryAfterSec }, { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterSec))) }),
   unavailable: (code: string, message: string, details?: unknown) => new HttpError(503, code, message, details),
 };
@@ -121,7 +121,7 @@ export function errorHandler(log: Logger): ErrorHandler {
       return;
     }
     if (bodyErr?.type === 'entity.parse.failed') {
-      send(res, 400, { error: { code: 'INVALID_JSON', message: 'İstek gövdesi okunamadı.', requestId: rid } });
+      send(res, 400, { error: { code: 'INVALID_JSON', message: 'Gönderdiğin bilgiler okunamadı. Sayfayı yenileyip tekrar dener misin?', requestId: rid } });
       return;
     }
     log.error('unhandled_error', { err, rid, path: req.originalUrl?.split('?')[0] });
@@ -130,7 +130,7 @@ export function errorHandler(log: Logger): ErrorHandler {
 }
 
 export const apiNotFound: Handler = (req) => {
-  const msg = (req.originalUrl ?? '').startsWith('/api') ? 'Bu API adresi bulunamadı.' : 'Bu dosya bulunamadı.';
+  const msg = (req.originalUrl ?? '').startsWith('/api') ? 'Aradığın şeyi bulamadık.' : 'Bu sayfa ya da dosya bulunamadı.';
   throw req.method === 'GET' || req.method === 'HEAD' ? fail.notFound(msg) : new HttpError(404, 'NOT_FOUND', msg);
 };
 
@@ -192,15 +192,29 @@ export function clientIp(config: AppConfig): Handler {
   };
 }
 
+// ── Yalnızca kenardan erişim ──
+// Üretimde (TRUST_PROXY=edge ve EDGE_SHARED_SECRET tanımlı) API'ye yalnızca Cloudflare kenarı
+// üzerinden gelinebilir; böylece giriş kapısı (Turnstile) ve sezon takvimi atlanamaz. Render'ın
+// sağlık yoklaması (/api/v1/health/*) doğrudan çalışmaya devam eder.
+export function edgeOnly(config: AppConfig): Handler {
+  const secret = config.proxy.mode === 'edge' ? config.proxy.edgeSecret : undefined;
+  return (req, _res, next) => {
+    if (!secret || !req.path.startsWith('/api/') || req.path.startsWith('/api/v1/health/')) return next();
+    const given = req.get('x-edge-auth');
+    if (given && safeEqual(given, secret)) return next();
+    throw fail.forbidden('EDGE_REQUIRED', 'Bu adrese doğrudan erişilemez.');
+  };
+}
+
 // ── CSRF'e karşı ilk katman: yalnızca kendi kökenimizden değiştirici istek ──
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 export function originGuard(config: AppConfig): Handler {
   return (req, _res, next) => {
     if (SAFE.has(req.method ?? 'GET')) return next();
     const site = req.get('sec-fetch-site');
-    if (site && site !== 'same-origin' && site !== 'none') throw fail.forbidden('CROSS_SITE_REQUEST', 'Bu istek güvenlik nedeniyle reddedildi.');
+    if (site && site !== 'same-origin' && site !== 'none') throw fail.forbidden('CROSS_SITE_REQUEST', 'Güvenliğin için bu işlemi durdurduk. Sayfayı yenileyip tekrar dener misin?');
     const origin = req.get('origin');
-    if (origin && origin !== config.app.origin) throw fail.forbidden('ORIGIN_NOT_ALLOWED', 'Bu istek güvenlik nedeniyle reddedildi.');
+    if (origin && origin !== config.app.origin) throw fail.forbidden('ORIGIN_NOT_ALLOWED', 'Güvenliğin için bu işlemi durdurduk. Sayfayı yenileyip tekrar dener misin?');
     next();
   };
 }
@@ -210,7 +224,7 @@ export const requireJson: Handler = (req, _res, next) => {
   if (SAFE.has(req.method ?? 'GET')) return next();
   const hasBody = req.headers['transfer-encoding'] !== undefined || (req.headers['content-length'] !== undefined && req.headers['content-length'] !== '0');
   if (hasBody && !(req.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
-    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'İstek gövdesi JSON olmalı.');
+    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Gönderdiğin bilgiler okunamadı. Sayfayı yenileyip tekrar dener misin?');
   }
   next();
 };
