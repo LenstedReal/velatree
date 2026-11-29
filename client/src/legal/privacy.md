@@ -56,7 +56,7 @@ Verilerine erişme, düzeltme, silme, işlemeye itiraz etme, verilerini taşına
 Hizmet 13 yaşın altındaki çocuklara yönelik değildir. 13 yaşından küçük bir çocuğun hesap açtığını fark edersek hesabı sileriz.
 
 ## 9. Güvenlik
-Şifreler Argon2id ile özetlenir; oturum çerezleri HttpOnly, Secure ve SameSite özellikleriyle korunur; mesaj içerikleri şifrelenir; tüm bağlantılar HTTPS üzerinden yapılır. Hiçbir sistem kusursuz değildir; bir ihlal olursa yasal süreler içinde seni ve ilgili makamları bilgilendiririz.
+Şifreler Argon2id ile özetlenir; oturum çerezleri HttpOnly, Secure ve SameSite özellikleriyle korunur; mesaj içerikleri şifrelenir; tüm bağlantılar HTTPS üzerinden yapılır. Hiçbir sistem kusursuz değildir; bir ihlal olursa yasal süreler içinde seni ve ilgili makamları bilgilendiririz. Sunucu, ödeme ve diğer altyapı sağlayıcılarından kaynaklanan kesintilere ilişkin sorumluluk esasları [Kullanım Koşulları](/legal/terms)'nın 9. maddesinde yer alır.
 
 ## 10. Değişiklikler
 Bu politikayı güncellediğimizde yürürlük tarihini değiştirir, önemli değişiklikleri bildiririz.

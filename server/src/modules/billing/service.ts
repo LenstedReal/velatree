@@ -6,8 +6,8 @@ import { catalogBySku, type CatalogItem } from '../../../../shared/catalog.ts';
 import { normalizeEmail } from '../../../../shared/schemas.ts';
 import type { Access } from '../../../../shared/types.ts';
 
-/** Ödeme bu kullanıcıya açık mı? Üretimde test anahtarıyla çalışırken yalnızca yöneticiler ve
- *  BILLING_TEST_EMAILS'teki hesaplar ödeme sayfasını açabilir (test kartıyla bedava Premium alınamasın). */
+/** Ödeme bu kullanıcıya açık mı? BILLING_TEST_EMAILS verildiyse (test ya da canlı) yalnızca bu hesaplar ve yöneticiler;
+ *  üretimde test anahtarı varken değişken yoksa yalnızca yöneticiler (test kartıyla bedava Premium alınamasın). */
 export function billingOpenFor(deps: Pick<Deps, 'config'>, user: UserDoc | null): boolean {
   const b = deps.config.billing;
   if (!b.enabled) return false;

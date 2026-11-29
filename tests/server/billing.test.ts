@@ -240,3 +240,32 @@ describe('Test anahtarıyla ödeme yalnızca test edenlere açık', () => {
     }
   });
 });
+
+describe('Canlı modda kademeli açılış', () => {
+  const fakeFetch = (async () => new Response(JSON.stringify({ session_id: 'cks_l', checkout_url: 'https://checkout.dodopayments.com/session/cks_l' }), { status: 200 })) as unknown as typeof fetch;
+  const env = { DODO_PAYMENTS_API_KEY: 'live_key_abc', DODO_PAYMENTS_ENVIRONMENT: 'live_mode', DODO_API_BASE_URL: 'https://live.dodo.example', DODO_PRODUCT_MAP: JSON.stringify({ deluxe_monthly: 'pdt_deluxe_m' }) };
+
+  test('BILLING_TEST_EMAILS doluyken canlıda da yalnızca listedekiler öder', async () => {
+    const app = await startTestApp({ ...env, BILLING_TEST_EMAILS: 'sahip@ornek.com' }, { fetch: fakeFetch });
+    try {
+      const other = await registerVerified(app, 'musteri@ornek.com', 'Müşteri');
+      assert.equal((await other.get('/api/v1/session')).json.features.billing, false);
+      assert.equal((await other.post('/api/v1/billing/checkout', { sku: 'deluxe_monthly', acceptDigitalDelivery: true })).status, 503);
+      const owner = await registerVerified(app, 'sahip@ornek.com', 'Sahip');
+      assert.equal((await owner.post('/api/v1/billing/checkout', { sku: 'deluxe_monthly', acceptDigitalDelivery: true })).status, 201);
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('değişken silinince canlıda herkes öder', async () => {
+    const app = await startTestApp(env, { fetch: fakeFetch });
+    try {
+      const anyone = await registerVerified(app, 'herkes@ornek.com', 'Herkes');
+      assert.equal((await anyone.get('/api/v1/session')).json.features.billing, true);
+      assert.equal((await anyone.post('/api/v1/billing/checkout', { sku: 'deluxe_monthly', acceptDigitalDelivery: true })).status, 201);
+    } finally {
+      await app.close();
+    }
+  });
+});

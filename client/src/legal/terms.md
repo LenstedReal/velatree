@@ -47,13 +47,17 @@ Hizmeti; yasa dışı amaçlarla, taciz, nefret söylemi, cinsel içerik, kişis
 Hizmetin bazı sayfalarının alt kısmında Google AdSense reklamı gösterilebilir. Reklam çerezleri yalnızca rızanla yüklenir. Premium Deluxe üyelere reklam gösterilmez.
 
 ## 7. Hizmetin sürekliliği
-Hizmeti "olduğu gibi" sunarız. Kesintisiz veya hatasız çalışacağını garanti edemeyiz; bakım, güncelleme veya altyapı sağlayıcılarından kaynaklanan kesintiler olabilir. Sezonluk özellikleri ve sahneleri zaman içinde değiştirebiliriz.
+Hizmeti "olduğu gibi" sunarız. Kesintisiz veya hatasız çalışacağını garanti edemeyiz; bakım, güncelleme veya altyapı sağlayıcılarından kaynaklanan kesintiler olabilir. Mektupların açılması e-posta ya da tarayıcı bildirimine bağlı değildir; bildirimler yoğunluk veya sağlayıcı sınırları nedeniyle gecikebilir ya da ulaşmayabilir. Sezonluk özellikleri ve sahneleri zaman içinde değiştirebiliriz.
 
 ## 8. Hesabın askıya alınması ve sonlandırılması
 Bu koşulları ihlal eden hesapları askıya alabilir veya kapatabiliriz. Hesabını dilediğin zaman Ayarlar → Gizlilik ve veri bölümünden silebilirsin.
 
 ## 9. Sorumluluğun sınırlandırılması
-Yürürlükteki hukukun izin verdiği ölçüde, Hizmetin kullanımından doğan dolaylı zararlardan sorumlu değiliz. Toplam sorumluluğumuz, son 12 ayda bize ödediğin tutarla sınırlıdır. Tüketici olarak sahip olduğun yasal haklar saklıdır.
+- Hizmet; barındırma, veritabanı, alan adı ve güvenlik, e-posta, bildirim ve ödeme hizmeti veren üçüncü taraf sağlayıcıların altyapısı üzerinde çalışır. Bu sağlayıcılardaki arıza, kesinti, gecikme veya hizmetin durdurulması gibi kontrolümüz dışındaki olaylardan kaynaklanan aksaklıklardan sorumlu değiliz.
+- Ödemeler, yetkili satıcı (Merchant of Record) olarak Dodo Payments tarafından işlenir. Kartın ya da ödemenin reddedilmesi, ödeme sayfasının açılmaması, ödemenin gecikmesi veya ödeme sağlayıcısının ödeme almayı durdurması gibi ödeme altyapısından kaynaklanan sorunlardan sorumlu değiliz. Ücreti alındığı hâlde hesabına tanımlanmayan bir satın alma olursa {{SUPPORT_EMAIL}} adresine yaz; satın alımın tanımlanır ya da ücretin iade edilir.
+- Doğal afet, salgın, savaş, yaygın internet veya enerji kesintisi, siber saldırı ve resmî makam kararları gibi mücbir sebeplerle yükümlülüklerimizi yerine getirememekten sorumlu değiliz.
+- Yürürlükteki hukukun izin verdiği ölçüde, Hizmetin kullanımından doğan dolaylı zararlardan sorumlu değiliz; toplam sorumluluğumuz son 12 ayda bize ödediğin tutarla sınırlıdır.
+- Bu sınırlamalar kast ve ağır kusur hâllerinde uygulanmaz; tüketici olarak sahip olduğun yasal haklar saklıdır.
 
 ## 10. Değişiklikler
 Bu koşulları güncelleyebiliriz. Önemli değişiklikleri e-posta veya site içi bildirimle duyururuz. Güncellemeden sonra Hizmeti kullanmaya devam etmen, yeni koşulları kabul ettiğin anlamına gelir.

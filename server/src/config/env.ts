@@ -184,9 +184,11 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       environment: env.DODO_PAYMENTS_ENVIRONMENT,
       apiBaseUrl: (env.DODO_API_BASE_URL ?? (env.DODO_PAYMENTS_ENVIRONMENT === 'live_mode' ? 'https://live.dodopayments.com' : 'https://test.dodopayments.com')).replace(/\/+$/, ''),
       products,
-      // Üretimde test anahtarıyla çalışırken (ya da BILLING_TEST_EMAILS verildiyse) ödeme yalnızca test edenlere açık
+      // BILLING_TEST_EMAILS verildiyse (test ya da canlı) ödeme yalnızca bu hesaplara ve yöneticilere açık: canlıya geçince
+      // önce sahibi gerçek kartla dener, sonra değişken silinip herkese açılır. Üretimde test anahtarı varken değişken
+      // hiç yoksa yalnızca yöneticiler öder (test kartıyla bedava Premium alınamasın).
       testers: (env.BILLING_TEST_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
-      testersOnly: env.DODO_PAYMENTS_ENVIRONMENT !== 'live_mode' && (isProd || env.BILLING_TEST_EMAILS !== undefined),
+      testersOnly: env.BILLING_TEST_EMAILS !== undefined || (env.DODO_PAYMENTS_ENVIRONMENT !== 'live_mode' && isProd),
     },
     turnstile: { secret: env.TURNSTILE_SECRET_KEY },
     google: { enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },

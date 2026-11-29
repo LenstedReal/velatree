@@ -248,7 +248,18 @@ export function deviceLabel(ua: string): string {
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
   return [browser, os].filter(Boolean).join(' · ') || 'Bilinmeyen cihaz';
 }
-interface EntRow { sku: string; kind: string; status: string; renewing: boolean; accessUntil: string | null }
+interface EntRow { sku: string; kind: string; source: string; status: string; renewing: boolean; accessUntil: string | null }
+
+/** İptal edilen abonelik dönem sonuna kadar açık kalır; kullanıcı yenilenip yenilenmeyeceğini görmeli. */
+export function deluxeStatus(until: string | null, items?: EntRow[]): string {
+  if (!until) return 'Premium Deluxe aktif.';
+  const date = formatDate(until);
+  const rows = items?.filter((i) => i.kind === 'deluxe' && i.status === 'active' && i.source === 'dodo') ?? [];
+  if (!rows.length) return `Premium Deluxe aktif · ${date} tarihine kadar.`; // liste yüklenirken ya da hediye erişim
+  return rows.some((i) => i.renewing)
+    ? `Premium Deluxe aktif · ${date} tarihinde yenilenir.`
+    : `Premium Deluxe aktif · Aboneliğin iptal edildi; ${date} tarihine kadar açık kalır, yenilenmez.`;
+}
 
 export function Settings() {
   useTitle('Ayarlar');
@@ -313,7 +324,7 @@ function SettingsInner() {
 
       <section className="glass card stack">
         <h2 className="h3">Ödeme ve Premium</h2>
-        {session!.access.deluxe ? <div className="alert alert--success">Premium Deluxe aktif{session!.access.deluxeUntil ? ` · ${formatDate(session!.access.deluxeUntil)} tarihine kadar` : ''}.</div> : <p className="muted" style={{ margin: 0 }}>Aktif bir aboneliğin yok. <Link to="/premium">Premium’u incele</Link>.</p>}
+        {session!.access.deluxe ? <div className="alert alert--success">{deluxeStatus(session!.access.deluxeUntil, billing.data?.items)}</div> : <p className="muted" style={{ margin: 0 }}>Aktif bir aboneliğin yok. <Link to="/premium">Premium’u incele</Link>.</p>}
         {billing.data?.items.filter((i) => i.status === 'active').map((i) => <span key={i.sku} className="badge badge--gold" style={{ justifySelf: 'start' }}>{planById(i.sku)?.name ?? catalogBySku(i.sku)?.name ?? i.sku}</span>)}
         {billing.data?.portalAvailable && <Button busy={busy === 'portal'} className="btn btn--secondary" style={{ justifySelf: 'start' }} onClick={() => run('portal', async () => { const r = await api<{ url: string }>('POST', '/billing/portal', {}); location.href = r.url; })}>Aboneliği ve faturaları yönet</Button>}
       </section>
