@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /settings
+Disallow: /dashboard
+Sitemap: https://velatree.lenstedreal.xyz/sitemap.xml

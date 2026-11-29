@@ -1,0 +1,329 @@
+// Uçtan uca tarayıcı testi (Playwright + gerçek Express sunucusu, bellek veritabanı, gerçek 3D motor):
+//  1) Sezon AÇIK: yükleme ekranı → kayıt → doğrulama → ağaç kurma (3D önizleme) → 3D düzenleyicide
+//     süs asma + ışık seçme + otomatik kayıt → ağaç sayfası → misafir (mobil, dokunmatik) ağaçta yer
+//     seçerek mektup ve hediye bırakır → sahip gelen kutusunda mühürlü görür (içerik sızmaz) →
+//     cüzdan günlük hediye → Pırıl → arkadaş ekleme → Top 100 / Keşfet / Premium / yasal.
+//  2) Sezon MÜHÜR AÇIK (reveal): şerit görünür, ziyaretçi yeni mesaj bırakamaz.
+//  3) Sezon KAPALI: site "dinleniyor" sayfasını gösterir ve oturum/sağlık uçlarını HİÇ çağırmaz.
+// Kullanım: önce `npm run build`, sonra `npm run e2e`.
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const shots = 'artifacts/screens';
+await mkdir(shots, { recursive: true });
+const DAY = 86_400_000;
+const servers = [];
+
+async function startServer(port, phase) {
+  const now = Date.now();
+  const win = { open: [now - DAY, now + 20 * DAY, now + 50 * DAY], reveal: [now - 40 * DAY, now - DAY, now + 20 * DAY], closed: [now + 60 * DAY, now + 90 * DAY, now + 120 * DAY] }[phase];
+  const env = {
+    ...process.env, NODE_ENV: 'development', PORT: String(port), HOST: '127.0.0.1', APP_BASE_URL: `http://127.0.0.1:${port}`, SERVE_CLIENT: 'true', DB_DRIVER: 'memory', MAIL_TRANSPORT: 'outbox', LOG_LEVEL: 'warn',
+    SEASON_OVERRIDE_OPENS_AT: new Date(win[0]).toISOString(), SEASON_OVERRIDE_UNLOCK_AT: new Date(win[1]).toISOString(), SEASON_OVERRIDE_CLOSES_AT: new Date(win[2]).toISOString(),
+  };
+  const proc = spawn(process.execPath, ['tests/support/dev-server.ts'], { env, stdio: ['ignore', 'inherit', 'inherit'] });
+  servers.push(proc);
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 80; i++) {
+    try { if ((await fetch(`${base}/api/v1/health/live`)).ok) return base; } catch { /* bekle */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`sunucu açılmadı (${phase})`);
+}
+const stopAll = () => servers.forEach((s) => s.kill('SIGTERM'));
+process.on('exit', stopAll);
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const errors = [];
+const step = async (name, fn) => {
+  const t = Date.now();
+  try { await fn(); results.push(`✔ ${name} (${((Date.now() - t) / 1000).toFixed(1)} sn)`); } catch (e) { results.push(`✖ ${name}: ${e.message.split('\n')[0]}`); throw e; }
+};
+const watch = (p) => {
+  p.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
+  p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_TUNNEL_CONNECTION_FAILED|favicon|Failed to load resource: the server responded with a status of (401|404|409|423)/.test(m.text())) errors.push(m.text()); });
+};
+const booted = (p) => p.waitForSelector('#boot', { state: 'detached', timeout: 30_000 });
+const stageReady = (p) => p.waitForSelector('.stage[data-phase="ready"], .stage[data-phase="fallback"]', { timeout: 60_000 });
+
+try {
+  // ═══ 1) SEZON AÇIK ═══════════════════════════════════════════════════
+  const BASE = await startServer(4870, 'open');
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  watch(page);
+
+  await step('yükleme ekranı: sezon kenarda okunur, sunucu uyandırılır', async () => {
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#boot', { state: 'visible' });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}/01-yukleme-ekrani.png` });
+    await booted(page);
+  });
+
+  await step('landing: kahraman görseli + canlı 3D vitrin', async () => {
+    await page.waitForSelector('h1');
+    await page.waitForSelector('.hero__still img');
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: `${shots}/02-landing.png` });
+    await page.screenshot({ path: `${shots}/03-landing-tam.png`, fullPage: true });
+  });
+
+  await step('kayıt olur', async () => {
+    await page.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    await page.click('a[href="/register"]');
+    await page.fill('input[name=displayName]', 'Elif Yıldız');
+    await page.fill('input[name=email]', 'elif@ornek.com');
+    await page.fill('input[name=password]', 'kuzey-isigi-2026');
+    await page.check('input[name=terms]');
+    await page.check('input[name=age]');
+    await page.click('button[type=submit]');
+    await page.waitForURL(/\/trees\/new/);
+  });
+
+  await step('e-posta doğrulama bağlantısıyla doğrular', async () => {
+    const outbox = await (await fetch(`${BASE}/api/v1/dev/outbox`)).json();
+    const link = outbox.items.find((m) => m.tag === 'verify_email').links.find((l) => l.includes('token='));
+    await page.goto(link.replace(/^https?:\/\/[^/]+/, BASE));
+    await booted(page);
+    await page.getByText('E-postan doğrulandı').waitFor();
+  });
+
+  let treeUrl = '';
+  await step('ağaç kurar: 3D önizleme, sahne ve tepe süsü seçimi', async () => {
+    await page.goto(`${BASE}/trees/new`);
+    await booted(page);
+    await stageReady(page);
+    await page.fill('input[maxlength="48"]', 'Elif’in Kuzey Ağacı');
+    await page.getByRole('option', { name: /Donmuş Göl/ }).click();
+    await page.getByRole('option', { name: /Kuzey Yıldızı/ }).click();
+    await page.getByRole('option', { name: /Karlı Ladin/ }).click();
+    await page.waitForTimeout(3500);
+    await page.screenshot({ path: `${shots}/04-agac-kur-3d.png` });
+    await page.getByRole('button', { name: /Ağacı oluştur/ }).click();
+    await page.waitForURL(/\/t\/[0-9A-Za-z]{10}\/edit/);
+    treeUrl = page.url().replace(/\/edit.*$/, '');
+  });
+
+  await step('3D düzenleyici: süs asar, ışık seçer, otomatik kaydeder', async () => {
+    await stageReady(page);
+    await page.waitForTimeout(1500);
+    await page.getByRole('option', { name: /Yakut Top/ }).click();
+    await page.waitForTimeout(1200);
+    const canvas = page.locator('.editor .stage__canvas');
+    const box = await canvas.boundingBox();
+    for (const [fx, fy] of [[0.5, 0.42], [0.46, 0.55], [0.54, 0.62]]) {
+      await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
+      await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+      await page.waitForTimeout(250);
+    }
+    await page.getByRole('button', { name: 'Bitti' }).click();
+    await page.getByRole('tab', { name: /Işık/ }).click();
+    await page.getByRole('button', { name: /Sıcak Işıklar/ }).click();
+    await page.getByRole('button', { name: /Örgü Etek/ }).click();
+    const slug = treeUrl.split('/').pop();
+    let kinds = [];
+    for (let i = 0; i < 30; i++) {
+      await page.waitForTimeout(500);
+      const r = await page.evaluate(async (s) => (await fetch(`/api/v1/trees/${s}`)).json(), slug);
+      kinds = r.layout.items.map((x) => x.catalogId);
+      if (kinds.includes('skirt_knit') && kinds.filter((k) => k === 'orn_bauble_ruby').length >= 2) break;
+    }
+    await page.getByText('Kaydedildi ✓').waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${shots}/05-duzenleyici.png` });
+    if (kinds.filter((k) => k === 'orn_bauble_ruby').length < 2) throw new Error(`süsler kaydedilmedi: ${kinds.join(',')}`);
+    if (!kinds.includes('lights_warm') || !kinds.includes('skirt_knit')) throw new Error('ışık/etek kaydedilmedi');
+  });
+
+  await step('ağaç sayfası (sahip): 3D sahne ve HUD', async () => {
+    await page.goto(treeUrl);
+    await booted(page);
+    await stageReady(page);
+    await page.waitForTimeout(3500);
+    await page.screenshot({ path: `${shots}/06-agac-sayfasi-sahip.png` });
+  });
+
+  await step('misafir (mobil dokunmatik) ağaçta yer seçerek mektup bırakır', async () => {
+    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const g = await m.newPage();
+    watch(g);
+    await g.goto(treeUrl);
+    await booted(g);
+    await g.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    await stageReady(g);
+    await g.waitForTimeout(2500);
+    await g.screenshot({ path: `${shots}/07-mobil-agac.png` });
+    await g.getByRole('button', { name: /Süs ve mektup bırak/ }).click();
+    await g.getByRole('button', { name: /^Mektup 2000/ }).click();
+    await g.getByRole('option', { name: /Altın Top/ }).click();
+    await g.getByText('Süsünü asmak istediğin dala dokun').waitFor();
+    await g.waitForTimeout(900);
+    const box = await g.locator('.stage__canvas').boundingBox();
+    await g.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await g.getByText('Burası mı?').waitFor();
+    await g.screenshot({ path: `${shots}/08-mobil-yer-sec.png` });
+    await g.getByRole('button', { name: 'Burası ✓' }).click();
+    await g.getByText('Yeri seçildi ✓').waitFor();
+    await g.fill('textarea', 'Yeni yılın ışıkla dolsun Elif! Bu mektubu 1 Ocak gecesi açacaksın.');
+    await g.fill('input[maxlength="32"]', 'Deniz');
+    await g.screenshot({ path: `${shots}/09-mobil-mektup.png` });
+    await g.getByRole('button', { name: /Mühürle ve as/ }).click();
+    await g.getByText('Mühürlendi ✦').waitFor();
+    await g.screenshot({ path: `${shots}/10-mobil-muhurlendi.png` });
+
+    // Hediye: kutuyu ağacın dibine bırak
+    await g.getByRole('button', { name: 'Bir tane daha' }).click();
+    await g.getByRole('button', { name: /^Hediye Ağacın dibine/ }).click();
+    await g.getByRole('option', { name: /Şapka Kutusu/ }).click();
+    await g.getByText('Hediyeni ağacın dibine koy').waitFor();
+    await g.waitForTimeout(900);
+    const box2 = await g.locator('.stage__canvas').boundingBox();
+    await g.touchscreen.tap(box2.x + box2.width * 0.62, box2.y + box2.height * 0.74);
+    await g.getByRole('button', { name: 'Burası ✓' }).click();
+    await g.fill('textarea', 'Bu kutunun içinde sıcacık bir atkı var ✦');
+    await g.getByRole('button', { name: /Mühürle ve bırak/ }).click();
+    await g.getByText('Mühürlendi ✦').waitFor();
+    await g.getByRole('button', { name: 'Ağaca dön' }).click();
+    await g.waitForTimeout(2500);
+    await g.screenshot({ path: `${shots}/11-mobil-hediyeli-agac.png` });
+    await m.close();
+  });
+
+  await step('sahip gelen kutusunda mühürlü mektup ve hediyeyi görür; içerik sızmaz', async () => {
+    await page.goto(`${treeUrl}/inbox`);
+    await booted(page);
+    await page.getByText('Deniz · misafir').first().waitFor();
+    await page.getByText(/Hediye · Şapka Kutusu/).waitFor();
+    const html = await page.content();
+    if (html.includes('ışıkla dolsun') || html.includes('sıcacık bir atkı')) throw new Error('mühürlü içerik sayfada görünmemeli');
+    const api = await page.evaluate(async (u) => (await fetch(`/api/v1/trees/${u.split('/').pop()}/messages`)).text(), treeUrl);
+    if (api.includes('ışıkla dolsun')) throw new Error('mühürlü içerik API yanıtında olmamalı');
+    await page.screenshot({ path: `${shots}/12-gelen-kutusu.png` });
+  });
+
+  await step('cüzdan: günlük kar tanesi ve koleksiyon', async () => {
+    await page.goto(`${BASE}/wallet`);
+    await booted(page);
+    await page.getByRole('button', { name: /Günlük hediyeni al/ }).click();
+    await page.getByText('Bugünün hediyesi alındı ✓').waitFor();
+    await page.screenshot({ path: `${shots}/13-cuzdan.png`, fullPage: true });
+  });
+
+  await step('Pırıl: 3D karakter ve aşamalar', async () => {
+    await page.goto(`${BASE}/piril`);
+    await booted(page);
+    await stageReady(page);
+    await page.getByRole('button', { name: /Taçlı Pırıl önizle/ }).click();
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: `${shots}/14-piril.png` });
+  });
+
+  await step('arkadaşlık: kullanıcı adıyla istek, karşı taraf profilden kabul eder', async () => {
+    const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const o = await other.newPage();
+    watch(o);
+    await o.goto(`${BASE}/register`);
+    await booted(o);
+    await o.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    await o.fill('input[name=displayName]', 'Deniz Kaya');
+    await o.fill('input[name=email]', 'deniz@ornek.com');
+    await o.fill('input[name=password]', 'kuzey-isigi-2026');
+    await o.check('input[name=terms]');
+    await o.check('input[name=age]');
+    await o.click('button[type=submit]');
+    await o.waitForURL(/\/trees\/new/);
+    const handle = await o.evaluate(async () => (await (await fetch('/api/v1/session')).json()).user.handle);
+    await page.goto(`${BASE}/friends`);
+    await booted(page);
+    await page.fill('input[aria-label="Kullanıcı adı"]', handle);
+    await page.getByRole('button', { name: 'İstek gönder' }).click();
+    await page.getByText('yanıt bekleniyor').waitFor();
+    const myHandle = await page.evaluate(async () => (await (await fetch('/api/v1/session')).json()).user.handle);
+    await o.goto(`${BASE}/u/${myHandle}`);
+    await booted(o);
+    await o.getByRole('button', { name: 'İsteği kabul et' }).click();
+    await o.getByText('Artık arkadaşsınız ✦').waitFor();
+    await o.screenshot({ path: `${shots}/15-profil.png` });
+    await page.reload();
+    await booted(page);
+    await page.getByText('Arkadaşlar (1)').waitFor();
+    await page.screenshot({ path: `${shots}/16-arkadaslar.png`, fullPage: true });
+    await other.close();
+  });
+
+  await step('Keşfet, Top 100, Premium ve yasal sayfalar', async () => {
+    for (const [path, name] of [['/discover', '17-kesfet'], ['/top', '18-top100'], ['/premium', '19-premium'], ['/legal/kvkk', '20-kvkk']]) {
+      await page.goto(`${BASE}${path}`);
+      await booted(page);
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: `${shots}/${name}.png`, fullPage: path === '/premium' });
+    }
+  });
+
+  await step('mobil landing', async () => {
+    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
+    const p = await m.newPage();
+    watch(p);
+    await p.goto(BASE);
+    await booted(p);
+    await p.waitForTimeout(1200);
+    await p.screenshot({ path: `${shots}/21-mobil-landing.png` });
+    await m.close();
+  });
+  await ctx.close();
+
+  // ═══ 2) MÜHÜRLER AÇIK (reveal) ═══════════════════════════════════════
+  await step('reveal: şerit görünür, yeni ağaç/mesaj kapalı', async () => {
+    const RB = await startServer(4871, 'reveal');
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    watch(p);
+    await p.goto(`${RB}/register`);
+    await booted(p);
+    await p.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    await p.fill('input[name=displayName]', 'Ocak Okuru');
+    await p.fill('input[name=email]', 'ocak@ornek.com');
+    await p.fill('input[name=password]', 'kuzey-isigi-2026');
+    await p.check('input[name=terms]');
+    await p.check('input[name=age]');
+    await p.click('button[type=submit]');
+    await p.waitForTimeout(1500);
+    await p.goto(`${RB}/trees/new`);
+    await booted(p);
+    await p.getByText('Yeni ağaç dönemi kapandı').waitFor();
+    await p.getByText('Mühürler açıldı ✦').first().waitFor();
+    await p.screenshot({ path: `${shots}/22-reveal.png` });
+    await c.close();
+  });
+
+  // ═══ 3) SEZON KAPALI ════════════════════════════════════════════════
+  await step('kapalı sezon: dinleniyor sayfası, sunucu oturumu hiç istenmez', async () => {
+    const CB = await startServer(4872, 'closed');
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    watch(p);
+    const calls = [];
+    p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) calls.push(u.pathname); });
+    await p.goto(CB);
+    await booted(p);
+    await p.getByText('Ağaçlar dinleniyor.').waitFor();
+    await p.goto(`${CB}/discover`);
+    await booted(p);
+    await p.getByText('Ağaçlar dinleniyor.').waitFor();
+    await p.screenshot({ path: `${shots}/23-kapali-sezon.png` });
+    const woke = calls.filter((x) => x !== '/api/v1/season');
+    if (woke.length) throw new Error(`kapalı sezonda beklenmeyen API çağrıları: ${woke.join(', ')}`);
+    const blocked = await (await fetch(`${CB}/api/v1/trees/discover`)).json();
+    if (blocked.error?.code !== 'SEASON_CLOSED') throw new Error('kapalı sezonda API kesilmeli');
+    await c.close();
+  });
+} finally {
+  await browser.close();
+  stopAll();
+  console.log(results.join('\n'));
+  console.log(errors.length ? `Tarayıcı hataları:\n${[...new Set(errors)].join('\n')}` : 'Tarayıcı konsol hatası yok.');
+  if (results.some((r) => r.startsWith('✖')) || errors.length) process.exitCode = 1;
+}

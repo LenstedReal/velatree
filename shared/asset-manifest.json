@@ -1,0 +1,386 @@
+{
+ "env": {
+  "aurora": {
+   "url": "env/aurora.jpg",
+   "v": "bb1b007fd4"
+  },
+  "candy_wonderland": {
+   "url": "env/candy_wonderland.jpg",
+   "v": "b29a9e0f59"
+  },
+  "cozy_cabin": {
+   "url": "env/cozy_cabin.jpg",
+   "v": "c73825b6b5"
+  },
+  "frozen_lake": {
+   "url": "env/frozen_lake.jpg",
+   "v": "8d02b4e700"
+  },
+  "golden_sunset": {
+   "url": "env/golden_sunset.jpg",
+   "v": "319ffd0546"
+  },
+  "winter_village": {
+   "url": "env/winter_village.jpg",
+   "v": "95f6329e24"
+  }
+ },
+ "generator": "velatree-asset-forge 1.0",
+ "models": {
+  "aurora": {
+   "bytes": 515892,
+   "tris": 69740,
+   "url": "models/scenes/aurora.glb",
+   "v": "8d0daac3c8"
+  },
+  "candy_wonderland": {
+   "bytes": 1087116,
+   "tris": 44808,
+   "url": "models/scenes/candy_wonderland.glb",
+   "v": "b914038950"
+  },
+  "cozy_cabin": {
+   "bytes": 426836,
+   "tris": 10550,
+   "url": "models/scenes/cozy_cabin.glb",
+   "v": "65cd55216c"
+  },
+  "frozen_lake": {
+   "bytes": 627340,
+   "tris": 62212,
+   "url": "models/scenes/frozen_lake.glb",
+   "v": "c035797b46"
+  },
+  "garland_gold": {
+   "bytes": 199824,
+   "tris": 22776,
+   "url": "models/extras/garland_gold.glb",
+   "v": "54b7ab1ecf"
+  },
+  "garland_pearl": {
+   "bytes": 154464,
+   "tris": 55410,
+   "url": "models/extras/garland_pearl.glb",
+   "v": "d8c1d42a11"
+  },
+  "gift_box_gold": {
+   "bytes": 47292,
+   "tris": 720,
+   "url": "models/gifts/gift_box_gold.glb",
+   "v": "9e2c336b32"
+  },
+  "gift_box_ruby": {
+   "bytes": 40720,
+   "tris": 720,
+   "url": "models/gifts/gift_box_ruby.glb",
+   "v": "cbc89079ba"
+  },
+  "gift_box_tall": {
+   "bytes": 34340,
+   "tris": 720,
+   "url": "models/gifts/gift_box_tall.glb",
+   "v": "aa47ff4224"
+  },
+  "gift_box_velvet": {
+   "bytes": 59616,
+   "tris": 1116,
+   "url": "models/gifts/gift_box_velvet.glb",
+   "v": "a46b3653fe"
+  },
+  "gift_hatbox": {
+   "bytes": 51900,
+   "tris": 1128,
+   "url": "models/gifts/gift_hatbox.glb",
+   "v": "d75e67c121"
+  },
+  "gift_stack": {
+   "bytes": 128056,
+   "tris": 2160,
+   "url": "models/gifts/gift_stack.glb",
+   "v": "4249c8ced9"
+  },
+  "golden_sunset": {
+   "bytes": 514168,
+   "tris": 46240,
+   "url": "models/scenes/golden_sunset.glb",
+   "v": "d64b97d759"
+  },
+  "lights_aurora": {
+   "bytes": 257248,
+   "tris": 53184,
+   "url": "models/extras/lights_aurora.glb",
+   "v": "c0bdfaff0b"
+  },
+  "lights_multicolor": {
+   "bytes": 254804,
+   "tris": 33180,
+   "url": "models/extras/lights_multicolor.glb",
+   "v": "97f21d7239"
+  },
+  "lights_warm": {
+   "bytes": 261240,
+   "tris": 39616,
+   "url": "models/extras/lights_warm.glb",
+   "v": "da5fffc901"
+  },
+  "orn_bauble_aurora": {
+   "bytes": 61548,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_aurora.glb",
+   "v": "00738d6fba"
+  },
+  "orn_bauble_ember": {
+   "bytes": 101092,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_ember.glb",
+   "v": "9eae045473"
+  },
+  "orn_bauble_emerald": {
+   "bytes": 45512,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_emerald.glb",
+   "v": "1eb6bbf911"
+  },
+  "orn_bauble_frost": {
+   "bytes": 56396,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_frost.glb",
+   "v": "f4ea08b9f0"
+  },
+  "orn_bauble_galaxy": {
+   "bytes": 81464,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_galaxy.glb",
+   "v": "52620f9f21"
+  },
+  "orn_bauble_gold": {
+   "bytes": 45504,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_gold.glb",
+   "v": "aadefe6eaa"
+  },
+  "orn_bauble_ice": {
+   "bytes": 55836,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_ice.glb",
+   "v": "1ec6cc291a"
+  },
+  "orn_bauble_pearl": {
+   "bytes": 48272,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_pearl.glb",
+   "v": "4d27134c9f"
+  },
+  "orn_bauble_ruby": {
+   "bytes": 45504,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_ruby.glb",
+   "v": "03dbd5aedc"
+  },
+  "orn_bauble_sapphire": {
+   "bytes": 45524,
+   "tris": 1776,
+   "url": "models/ornaments/orn_bauble_sapphire.glb",
+   "v": "2cc2799fa3"
+  },
+  "orn_bell_brass": {
+   "bytes": 71752,
+   "tris": 2524,
+   "url": "models/ornaments/orn_bell_brass.glb",
+   "v": "72227fd570"
+  },
+  "orn_bell_crystal": {
+   "bytes": 43748,
+   "tris": 968,
+   "url": "models/ornaments/orn_bell_crystal.glb",
+   "v": "8b184f401d"
+  },
+  "orn_bell_silver": {
+   "bytes": 71760,
+   "tris": 2524,
+   "url": "models/ornaments/orn_bell_silver.glb",
+   "v": "ff97d18dfc"
+  },
+  "orn_candy_cane": {
+   "bytes": 19132,
+   "tris": 700,
+   "url": "models/ornaments/orn_candy_cane.glb",
+   "v": "ff04fdd945"
+  },
+  "orn_finial_royal": {
+   "bytes": 113520,
+   "tris": 4160,
+   "url": "models/ornaments/orn_finial_royal.glb",
+   "v": "c4f47a3ee5"
+  },
+  "orn_heart_red": {
+   "bytes": 81444,
+   "tris": 3136,
+   "url": "models/ornaments/orn_heart_red.glb",
+   "v": "9b98c3c2c9"
+  },
+  "orn_icicle": {
+   "bytes": 38136,
+   "tris": 1440,
+   "url": "models/ornaments/orn_icicle.glb",
+   "v": "b0d91bc0f9"
+  },
+  "orn_lantern_brass": {
+   "bytes": 23208,
+   "tris": 452,
+   "url": "models/ornaments/orn_lantern_brass.glb",
+   "v": "03da6bd11f"
+  },
+  "orn_mushroom_glass": {
+   "bytes": 42068,
+   "tris": 1008,
+   "url": "models/ornaments/orn_mushroom_glass.glb",
+   "v": "cfad26c5b2"
+  },
+  "orn_pinecone": {
+   "bytes": 91292,
+   "tris": 2864,
+   "url": "models/ornaments/orn_pinecone.glb",
+   "v": "ac3b0ce25f"
+  },
+  "orn_snowflake_crystal": {
+   "bytes": 166660,
+   "tris": 1772,
+   "url": "models/ornaments/orn_snowflake_crystal.glb",
+   "v": "f75644dc3b"
+  },
+  "orn_snowflake_silver": {
+   "bytes": 113840,
+   "tris": 1772,
+   "url": "models/ornaments/orn_snowflake_silver.glb",
+   "v": "9bd14d747c"
+  },
+  "orn_snowglobe": {
+   "bytes": 107952,
+   "tris": 3754,
+   "url": "models/ornaments/orn_snowglobe.glb",
+   "v": "785e32d156"
+  },
+  "orn_star_mini": {
+   "bytes": 22436,
+   "tris": 652,
+   "url": "models/ornaments/orn_star_mini.glb",
+   "v": "bd1ab2aa7a"
+  },
+  "orn_teardrop_gold": {
+   "bytes": 68964,
+   "tris": 2816,
+   "url": "models/ornaments/orn_teardrop_gold.glb",
+   "v": "7c5186a7e7"
+  },
+  "piril": {
+   "bytes": 605724,
+   "tris": 16244,
+   "url": "models/character/piril.glb",
+   "v": "b52d93acf2"
+  },
+  "skirt_knit": {
+   "bytes": 199540,
+   "tris": 7680,
+   "url": "models/extras/skirt_knit.glb",
+   "v": "766094f6a8"
+  },
+  "skirt_velvet": {
+   "bytes": 122104,
+   "tris": 4608,
+   "url": "models/extras/skirt_velvet.glb",
+   "v": "7d91fc05ea"
+  },
+  "topper_bow_velvet": {
+   "bytes": 50200,
+   "tris": 1512,
+   "url": "models/toppers/topper_bow_velvet.glb",
+   "v": "ff1e624244"
+  },
+  "topper_comet": {
+   "bytes": 60336,
+   "tris": 2092,
+   "url": "models/toppers/topper_comet.glb",
+   "v": "454d635aa0"
+  },
+  "topper_crown_gold": {
+   "bytes": 230204,
+   "tris": 4704,
+   "url": "models/toppers/topper_crown_gold.glb",
+   "v": "dfd06ed8de"
+  },
+  "topper_finial_glass": {
+   "bytes": 34208,
+   "tris": 1200,
+   "url": "models/toppers/topper_finial_glass.glb",
+   "v": "87b59536c4"
+  },
+  "topper_halo": {
+   "bytes": 99512,
+   "tris": 3824,
+   "url": "models/toppers/topper_halo.glb",
+   "v": "4b3d5d031c"
+  },
+  "topper_snowflake": {
+   "bytes": 113440,
+   "tris": 1748,
+   "url": "models/toppers/topper_snowflake.glb",
+   "v": "e82ba612b3"
+  },
+  "topper_star_classic": {
+   "bytes": 22884,
+   "tris": 700,
+   "url": "models/toppers/topper_star_classic.glb",
+   "v": "4626be96e9"
+  },
+  "topper_star_frost": {
+   "bytes": 115776,
+   "tris": 1168,
+   "url": "models/toppers/topper_star_frost.glb",
+   "v": "21d6d9d434"
+  },
+  "topper_star_north": {
+   "bytes": 20284,
+   "tris": 376,
+   "url": "models/toppers/topper_star_north.glb",
+   "v": "a4f9e9d38a"
+  },
+  "tree_aurora_crystal": {
+   "bytes": 660084,
+   "tris": 9272,
+   "url": "models/trees/tree_aurora_crystal.glb",
+   "v": "ca3b067596"
+  },
+  "tree_golden_heirloom": {
+   "bytes": 625684,
+   "tris": 14400,
+   "url": "models/trees/tree_golden_heirloom.glb",
+   "v": "9b1828abbe"
+  },
+  "tree_nordic_fir": {
+   "bytes": 458696,
+   "tris": 9224,
+   "url": "models/trees/tree_nordic_fir.glb",
+   "v": "d963ee6397"
+  },
+  "tree_silver_pine": {
+   "bytes": 413868,
+   "tris": 25024,
+   "url": "models/trees/tree_silver_pine.glb",
+   "v": "85af7a00f0"
+  },
+  "tree_snow_spruce": {
+   "bytes": 915108,
+   "tris": 26342,
+   "url": "models/trees/tree_snow_spruce.glb",
+   "v": "a66198d237"
+  },
+  "winter_village": {
+   "bytes": 1321180,
+   "tris": 75244,
+   "url": "models/scenes/winter_village.glb",
+   "v": "ccf3fddf0c"
+  }
+ },
+ "totalBytes": 12392252
+}

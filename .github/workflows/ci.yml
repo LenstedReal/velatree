@@ -1,0 +1,56 @@
+# Sürekli entegrasyon: tür denetimi, gerçek Express ile sunucu testleri, motor testleri,
+# 3D varlık doğrulaması, istemci derlemesi ve başsız Chrome'da uçtan uca test (gerçek 3D).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+          cache: npm
+          cache-dependency-path: package.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bağımlılıklar
+        run: |
+          npm install --no-audit --no-fund
+          pip install numpy pillow
+      - name: Tür denetimi (sunucu, paylaşılan, 3D motor)
+        run: npm run typecheck
+      - name: Tür denetimi (React arayüzü — bilgi amaçlı)
+        continue-on-error: true
+        run: npx tsc --noEmit --jsx react-jsx --module NodeNext --moduleResolution NodeNext --target ES2023 --lib ES2023,DOM,DOM.Iterable --strict --skipLibCheck --allowImportingTsExtensions --resolveJsonModule client/src/main.tsx client/src/md.d.ts
+      - name: Testler (gerçek Express 5 + motor)
+        run: npm test
+      - name: 3D varlık doğrulaması
+        run: npm run assets:validate
+      - name: Varlıklar yeniden üretilince aynı mı? (deterministik üretim)
+        run: |
+          python3 assets/tools/generate.py
+          git diff --stat --exit-code -- client/public/assets/models shared/asset-manifest.json || echo "::warning::Üretilen modeller depodakinden farklı; 'npm run assets:build' çalıştırıp commit et."
+      - name: İstemci derlemesi
+        run: npm run build
+      - name: Uçtan uca (Playwright + Chrome, gerçek 3D)
+        run: |
+          npx playwright install --with-deps chromium
+          CHROME_PATH="" npm run e2e
+      - name: Ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri
+          path: artifacts/screens
+          if-no-files-found: ignore

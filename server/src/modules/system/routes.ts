@@ -1,0 +1,73 @@
+import type { Deps } from '../../deps.ts';
+import { fail, send, type Handler, type RouterLike } from '../../http/kit.ts';
+import { DuplicateKeyError } from '../../db/types.ts';
+import { safeEqual } from '../../lib/util.ts';
+import { seasonState } from '../../../../shared/season.ts';
+import { toSeasonInfo } from '../present.ts';
+import { brandOf, safeSend } from '../auth/routes.ts';
+import { unlockMail } from '../../mail/templates.ts';
+
+const startedAt = Date.now();
+const VERSION = process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? process.env.APP_VERSION ?? 'dev';
+
+export function registerSystemRoutes(router: RouterLike, deps: Deps) {
+  // Canlılık: süreç ayakta mı (veritabanına bakmaz).
+  router.get('/health/live', (_req, res) => send(res, 200, { status: 'ok' }));
+
+  // Hazırlık: yükleme ekranı bunu yoklar; Render uyanınca ve DB bağlıyken 200 döner.
+  router.get('/health/ready', async (_req, res) => {
+    const dbUp = await Promise.race([deps.db.ping(), new Promise<boolean>((r) => setTimeout(() => r(false), 2500))]);
+    send(res, dbUp ? 200 : 503, { status: dbUp ? 'ready' : 'degraded', db: dbUp ? 'up' : 'down', version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000), serverTime: deps.clock.now() });
+  });
+
+  // Sezon durumu (Cloudflare kenarı da aynı hesabı yapar; Render'ı uyandırmadan cevap verir).
+  router.get('/season', (_req, res) => send(res, 200, { ...toSeasonInfo(seasonState(deps.clock.now(), deps.config.season.rules), deps.config.season.timezone), serverTime: deps.clock.now() }));
+
+  // Yalnızca geliştirme/test: gönderilen e-postaları görmek için (production'da kapalı).
+  router.get('/dev/outbox', (_req, res) => {
+    if (deps.config.isProd || !deps.mailer.outbox) throw fail.notFound();
+    send(res, 200, { items: deps.mailer.outbox.slice(0, 20).map((m) => ({ to: m.to, subject: m.subject, tag: m.tag, links: [...m.text.matchAll(/https?:\/\/\S+/g)].map((x) => x[0]) })) });
+  });
+}
+
+// 1 Ocak 00:00'da Cloudflare Cron (Worker) tarafından çağrılır: mektubu olan herkese "açıldı" e-postası.
+// Sezon başına bir kez çalışır (iş kilidi), yarıda kalırsa kaldığı yerden devam eder.
+export function notifyUnlockHandler(deps: Deps): Handler {
+  return async (req, res) => {
+    const secret = deps.config.internal.cronSecret;
+    const auth = (req.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    if (!secret || !auth || !safeEqual(auth, secret)) throw fail.notFound();
+    const season = seasonState(deps.clock.now(), deps.config.season.rules);
+    if (season.phase !== 'reveal') throw fail.conflict('NOT_REVEAL', 'Mektuplar henüz açılmadı.');
+    const jobId = `notify-unlock:${season.id}`;
+    const existing = await deps.db.jobs.findOne({ _id: jobId });
+    if (existing?.status === 'done') return send(res, 200, { already: true, processed: existing.processed });
+    if (!existing) {
+      try {
+        await deps.db.jobs.insertOne({ _id: jobId, status: 'running', startedAt: deps.clock.date(), finishedAt: null, processed: 0 });
+      } catch (e) {
+        if (!(e instanceof DuplicateKeyError)) throw e;
+      }
+    }
+    const trees = await deps.db.trees.find({ seasonId: season.id, 'stats.messages': { $gt: 0 } }, { sort: { createdAt: 1 }, limit: 20_000 });
+    const counts = new Map<string, number>();
+    for (const t of trees) counts.set(t.ownerId, (counts.get(t.ownerId) ?? 0) + t.stats.messages);
+    let processed = 0;
+    for (const [ownerId, count] of counts) {
+      const marker = `${jobId}:${ownerId}`;
+      try {
+        await deps.db.jobs.insertOne({ _id: marker, status: 'done', startedAt: deps.clock.date(), finishedAt: deps.clock.date(), processed: 1 });
+      } catch (e) {
+        if (e instanceof DuplicateKeyError) continue; // bu kullanıcıya zaten gönderildi
+        throw e;
+      }
+      const user = await deps.db.users.findOne({ _id: ownerId });
+      if (user && user.settings.emailNotifications && user.accountStatus === 'active') {
+        await safeSend(deps, unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));
+        processed++;
+      }
+    }
+    await deps.db.jobs.updateOne({ _id: jobId }, { $set: { status: 'done', finishedAt: deps.clock.date() }, $inc: { processed } });
+    send(res, 200, { processed, owners: counts.size });
+  };
+}

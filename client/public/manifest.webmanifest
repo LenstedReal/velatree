@@ -1,0 +1,1 @@
+{ "name": "Vela Glow Tree", "short_name": "Vela Glow", "start_url": "/", "display": "standalone", "background_color": "#04050a", "theme_color": "#04050a", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

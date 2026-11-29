@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "resolveJsonModule": true,
+    "noUnusedLocals": false
+  },
+  "include": ["client/src/engine/**/*.ts", "shared/**/*.ts"]
+}

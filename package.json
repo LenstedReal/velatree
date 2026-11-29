@@ -1,0 +1,43 @@
+{
+  "name": "velatree",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tarayıcıda çalışan 3D yılbaşı ağacı ve mühürlü mektup platformu",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build-client.mjs",
+    "start": "node server/src/main.ts",
+    "test": "node --test --test-reporter=spec --test-concurrency=1 tests/server/*.test.ts tests/engine/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
+    "db:indexes": "node server/src/db/apply-indexes.ts",
+    "assets:build": "python3 assets/tools/generate.py && python3 assets/tools/validate.py",
+    "assets:validate": "python3 assets/tools/validate.py",
+    "assets:thumbs": "node scripts/engine-shots.mjs --thumbs",
+    "assets:shots": "node scripts/engine-shots.mjs --story",
+    "assets:upload": "node scripts/upload-assets.mjs",
+    "dodo:setup": "node scripts/dodo-setup.mjs",
+    "e2e": "node tests/e2e/smoke.mjs",
+    "check": "npm run typecheck && npm test && npm run assets:validate && npm run build"
+  },
+  "dependencies": {
+    "argon2": "^0.44.0",
+    "express": "^5.1.0",
+    "mongodb": "^6.20.0",
+    "nodemailer": "^7.0.10",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.63.0",
+    "typescript": "^6.0.3"
+  }
+}

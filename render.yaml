@@ -1,0 +1,77 @@
+# Render Blueprint — tek web servisi (Express API). Site ve yükleme ekranı Cloudflare Pages'ten
+# sunulur; Pages Function /api/* isteklerini buraya aktarır. Gizli değerleri (sync: false)
+# yalnızca Render panelinden gir; bu dosyaya asla gerçek anahtar yazma.
+services:
+  - type: web
+    name: velatree-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: node server/src/main.ts
+    healthCheckPath: /api/v1/health/live
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: APP_NAME
+        value: Vela Glow Tree
+      - key: APP_BASE_URL
+        value: https://velatree.lenstedreal.xyz
+      - key: SUPPORT_EMAIL
+        value: destek@lenstedreal.xyz
+      - key: TRUST_PROXY
+        value: edge
+      - key: SERVE_CLIENT
+        value: "false"
+      - key: ASSETS_BASE_URL
+        value: https://assets.lenstedreal.xyz
+      - key: DB_DRIVER
+        value: mongo
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: velatree
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MESSAGE_ENCRYPTION_KEY
+        sync: false
+      - key: MESSAGE_ENCRYPTION_KEY_ID
+        value: k1
+      - key: PASSWORD_HASHER
+        value: argon2id
+      - key: EDGE_SHARED_SECRET
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        value: Vela Glow Tree <no-reply@lenstedreal.xyz>
+      - key: DODO_PAYMENTS_ENVIRONMENT
+        value: test_mode
+      - key: DODO_PAYMENTS_API_KEY
+        sync: false
+      - key: DODO_PAYMENTS_WEBHOOK_KEY
+        sync: false
+      - key: DODO_PRODUCT_MAP
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      # Sezon takvimi (varsayılan: her yıl 24 Kasım açılış, 1 Ocak kilit, 31 Ocak kapanış, İstanbul)
+      - key: SEASON_OPEN_MONTH_DAY
+        value: "11-24"
+      - key: SEASON_CLOSE_MONTH_DAY
+        value: "01-31"
+      - key: SEASON_UTC_OFFSET_MINUTES
+        value: "180"

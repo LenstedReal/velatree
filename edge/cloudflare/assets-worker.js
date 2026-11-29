@@ -1,0 +1,52 @@
+// assets.lenstedreal.xyz → Oracle Object Storage (özel kova, salt-okunur PAR bağlantısı) + sezon zamanlayıcısı.
+//  • fetch: 3D modeller, dokular ve küçük görseller Cloudflare kenarında önbelleğe alınır;
+//    Oracle'a yalnızca ilk istekte gidilir. Dosya adları sürüm özetiyle (?v=) değişir.
+//  • scheduled: 1 Ocak 00:00 (İstanbul) öncesi sunucuyu ısıtır ve "mektupların açıldı"
+//    e-postalarını tetikler (iş idempotent; tekrar çağrılması güvenlidir).
+// Gizli değerler: ORACLE_PAR_PREFIX, CRON_SECRET (npx wrangler secret put …)
+const TYPES = { glb: 'model/gltf-binary', ktx2: 'image/ktx2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', json: 'application/json', hdr: 'application/octet-stream' };
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
+    if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method Not Allowed', { status: 405 });
+    const url = new URL(request.url);
+    const key = url.pathname.replace(/^\/+/, '');
+    if (!/^[a-z0-9_\-/]+\.(glb|ktx2|png|jpg|webp|json|hdr)$/i.test(key) || key.includes('..')) return new Response('Not Found', { status: 404 });
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+    const origin = await fetch(env.ORACLE_PAR_PREFIX + encodeURI(key), { cf: { cacheTtl: 31536000, cacheEverything: true } });
+    if (!origin.ok) return new Response('Not Found', { status: origin.status === 404 ? 404 : 502, headers: cors(env) });
+    const headers = new Headers({
+      ...cors(env),
+      'Content-Type': TYPES[key.split('.').pop().toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'X-Content-Type-Options': 'nosniff',
+      'Timing-Allow-Origin': env.ALLOWED_ORIGIN || 'https://velatree.lenstedreal.xyz',
+    });
+    const response = new Response(origin.body, { status: 200, headers });
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  },
+
+  async scheduled(event, env, ctx) {
+    const site = env.SITE_ORIGIN || 'https://velatree.lenstedreal.xyz';
+    // 31 Aralık 20:50 UTC (23:50 İstanbul): sunucuyu uyandır; 21:00 ve sonrası: bildirim işini tetikle.
+    if (event.cron === '50 20 31 12 *') {
+      ctx.waitUntil(fetch(`${site}/api/v1/health/ready`, { headers: { 'User-Agent': 'vela-cron' } }).catch(() => null));
+      return;
+    }
+    ctx.waitUntil(
+      fetch(`${site}/api/v1/internal/notify-unlock`, { method: 'POST', headers: { Authorization: `Bearer ${env.CRON_SECRET}`, 'Content-Type': 'application/json', Origin: site, 'User-Agent': 'vela-cron' }, body: '{}' })
+        .then((r) => console.log('notify-unlock', r.status))
+        .catch((e) => console.log('notify-unlock hata', String(e))),
+    );
+  },
+};
+
+function cors(env) {
+  return { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'https://velatree.lenstedreal.xyz', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+}

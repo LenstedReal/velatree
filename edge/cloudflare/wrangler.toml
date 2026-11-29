@@ -1,0 +1,16 @@
+# Cloudflare Worker: assets.lenstedreal.xyz (Oracle Object Storage önbelleği) + sezon zamanlayıcısı.
+# Kurulum: npx wrangler deploy --config edge/cloudflare/wrangler.toml
+# Gizli değerler:  npx wrangler secret put ORACLE_PAR_PREFIX --config edge/cloudflare/wrangler.toml
+#                  npx wrangler secret put CRON_SECRET       --config edge/cloudflare/wrangler.toml
+name = "velatree-assets"
+main = "assets-worker.js"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "assets.lenstedreal.xyz", custom_domain = true }]
+
+[vars]
+ALLOWED_ORIGIN = "https://velatree.lenstedreal.xyz"
+SITE_ORIGIN = "https://velatree.lenstedreal.xyz"
+
+[triggers]
+# UTC: 31 Aralık 20:50 ısıtma, 21:00 / 21:10 / 1 Ocak 06:00 mektup bildirimi (tekrar güvenli)
+crons = ["50 20 31 12 *", "0 21 31 12 *", "10 21 31 12 *", "0 6 1 1 *"]
