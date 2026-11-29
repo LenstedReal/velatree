@@ -19,6 +19,34 @@ function AuthCard({ eyebrow, title, intro, children, foot }: { eyebrow: string; 
   );
 }
 
+// Google ile giriş: tam sayfa geçişi (/api/v1/auth/google/start → Google → geri dönüş). Hata olursa /login?google=<kod>.
+const GOOGLE_PROBLEMS: Record<string, string> = {
+  iptal: 'Google ile giriş iptal edildi. İstersen tekrar deneyebilir ya da e-postanla devam edebilirsin.',
+  sure: 'Giriş isteğinin süresi doldu. Bir kez daha dener misin?',
+  hata: 'Google ile giriş şu an tamamlanamadı. Biraz sonra tekrar dener misin?',
+  gecici: 'Ağaçlar uyanıyor. Birkaç saniye sonra tekrar dener misin?',
+  eposta: 'Google hesabının e-posta adresi doğrulanmamış görünüyor. E-postanla kayıt olabilirsin.',
+  kapali: 'Yeni hesaplar her yıl 24 Kasım’da açılıyor. Hesabın varsa giriş yapabilirsin.',
+  askida: 'Hesabın askıya alınmış. Destek ekibine yazabilirsin.',
+  baska: 'Bu e-posta adresi başka bir Google hesabına bağlı. E-posta ve şifrenle giriş yapabilirsin.',
+  yok: 'Google ile giriş şu an kullanılamıyor. E-postanla devam edebilirsin.',
+};
+
+function GoogleOption({ next, verb }: { next: string; verb: 'giriş' | 'kayıt' }) {
+  const { session } = useSession();
+  if (!session?.features.google) return null;
+  const href = `/api/v1/auth/google/start${next && next !== '/dashboard' ? `?next=${encodeURIComponent(next)}` : ''}`;
+  return (
+    <div className="stack" style={{ gap: 14, marginBottom: 18 }}>
+      <a className="btn btn--google btn--block btn--lg" href={href} rel="nofollow">Google ile devam et</a>
+      <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.5, textAlign: 'center' }}>
+        Google ile {verb === 'kayıt' ? 'kayıt olarak' : 'devam ederek'} <Link to="/legal/terms">Kullanım Koşulları</Link>’nı ve <Link to="/legal/privacy">Gizlilik Politikası</Link>’nı kabul etmiş, 13 yaşından büyük olduğunu onaylamış olursun. Yalnızca adın ve e-posta adresin alınır.
+      </p>
+      <div className="auth-or" role="separator"><span>ya da e-postayla</span></div>
+    </div>
+  );
+}
+
 const fieldErrors = (e: unknown) => Object.fromEntries((e instanceof ApiError ? e.fields : []).map((f) => [f.path, f.message]));
 const nextPath = (search: string) => { const n = new URLSearchParams(search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : '/dashboard'; };
 
@@ -27,7 +55,7 @@ export function Login() {
   const { set } = useSession();
   const { search } = useLocation();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => GOOGLE_PROBLEMS[new URLSearchParams(search).get('google') ?? ''] ?? '');
   const human = useHumanCheck('login');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,6 +68,7 @@ export function Login() {
   }
   return (
     <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to="/register" className="btn btn--link">Kayıt ol</Link></>}>
+      <GoogleOption next={nextPath(search)} verb="giriş" />
       <form className="stack" onSubmit={submit} noValidate>
         {error && <div className="alert alert--error" role="alert">{error}</div>}
         <Field label="E-posta"><input className="input" name="email" type="email" autoComplete="email" required placeholder="sen@ornek.com" /></Field>
@@ -68,7 +97,8 @@ export function Register() {
     } catch (err) { setErrors(fieldErrors(err)); setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
-    <AuthCard eyebrow="HESAP / KAYIT" title="Ağacını kur." intro="Bir dakikadan kısa sürer. Doğrulama bağlantısını e-postana göndereceğiz." foot={<>Zaten hesabın var mı? <Link to="/login" className="btn btn--link">Giriş yap</Link></>}>
+    <AuthCard eyebrow="HESAP / KAYIT" title="Ağacını kur." intro="Bir dakikadan kısa sürer." foot={<>Zaten hesabın var mı? <Link to="/login" className="btn btn--link">Giriş yap</Link></>}>
+      <GoogleOption next="/trees/new?welcome=1" verb="kayıt" />
       <form className="stack" onSubmit={submit} noValidate>
         {error && !Object.keys(errors).length && <div className="alert alert--error" role="alert">{error}</div>}
         <Field label="Görünen ad" error={errors.displayName} hint="Mesajlarında bu ad görünür."><input className="input" name="displayName" autoComplete="nickname" required maxLength={32} placeholder="Adın ya da takma adın" /></Field>
@@ -215,11 +245,12 @@ function SettingsInner() {
       </section>
 
       <section className="glass card stack">
-        <h2 className="h3">Şifre ve güvenlik</h2>
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; void run('pw', async () => { set(await api<SessionPayload>('POST', '/auth/change-password', { currentPassword: f.get('current'), newPassword: f.get('next') })); form.reset(); toast('success', 'Şifren değişti; diğer cihazlarda çıkış yapıldı.'); sessions.reload(); }); }}>
+        <div className="row between"><h2 className="h3">Şifre ve güvenlik</h2>{user.google && <span className="badge badge--green">Google hesabın bağlı</span>}</div>
+        {!user.hasPassword && <p className="muted" style={{ margin: 0 }}>Google ile giriş yapıyorsun; şifreye ihtiyacın yok. İstersen giriş sayfasındaki “Şifremi unuttum” ile e-postana gelen bağlantıdan bir şifre de belirleyebilirsin.</p>}
+        {user.hasPassword && <form className="stack" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; void run('pw', async () => { set(await api<SessionPayload>('POST', '/auth/change-password', { currentPassword: f.get('current'), newPassword: f.get('next') })); form.reset(); toast('success', 'Şifren değişti; diğer cihazlarda çıkış yapıldı.'); sessions.reload(); }); }}>
           <div className="grid-2"><Field label="Mevcut şifre"><PasswordInput name="current" autoComplete="current-password" required /></Field><Field label="Yeni şifre"><PasswordInput name="next" autoComplete="new-password" required minLength={8} /></Field></div>
           <Button busy={busy === 'pw'} className="btn btn--secondary" style={{ justifySelf: 'start' }} type="submit">Şifremi değiştir</Button>
-        </form>
+        </form>}
         <hr className="divider" />
         <div className="row between"><b>Giriş yapılan cihazlar</b><Button busy={busy === 'all'} className="btn btn--ghost btn--sm" onClick={() => run('all', async () => { await api('POST', '/auth/logout-all', {}); await refresh(); navigate('/login'); })}>Tüm cihazlardan çık</Button></div>
         {sessions.error && <ErrorState text={sessions.error.message} onRetry={sessions.reload} />}
@@ -255,16 +286,17 @@ function SettingsInner() {
 }
 
 function DeleteAccount({ onClose }: { onClose: () => void }) {
-  const { refresh } = useSession();
+  const { session, refresh } = useSession();
+  const hasPassword = session?.user?.hasPassword !== false;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
     <Modal title="Hesabı sil" onClose={onClose}>
       <h2 className="h3" style={{ marginBottom: 10 }}>Hesabını kalıcı olarak sil</h2>
       <p className="muted" style={{ fontSize: 14 }}>Ağaçların ve ağaçlarına bırakılan tüm mektuplar silinir, tüm cihazlarda çıkış yapılır. Başkalarına bıraktığın mesajlar “Anonim” olarak kalır. Bu işlem geri alınamaz.</p>
-      <form className="stack" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setError(''); try { await api('DELETE', '/users/me', { password: f.get('password'), confirm: f.get('confirm') }); await refresh(); navigate('/'); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }}>
+      <form className="stack" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setError(''); try { await api('DELETE', '/users/me', { ...(hasPassword ? { password: f.get('password') } : {}), confirm: f.get('confirm') }); await refresh(); navigate('/'); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }}>
         {error && <div className="alert alert--error">{error}</div>}
-        <Field label="Şifren"><PasswordInput name="password" autoComplete="current-password" required /></Field>
+        {hasPassword && <Field label="Şifren"><PasswordInput name="password" autoComplete="current-password" required /></Field>}
         <Field label="Onaylamak için SİL yaz"><input className="input" name="confirm" required autoComplete="off" /></Field>
         <Button busy={busy} className="btn btn--danger btn--block" type="submit">Hesabımı kalıcı olarak sil</Button>
       </form>

@@ -12,6 +12,8 @@ export interface PublicUser {
   avatar: string;
   role: 'user' | 'admin';
   emailVerified: boolean;
+  hasPassword: boolean;
+  google: boolean;
   createdAt: string;
   settings: { emailNotifications: boolean; locale: 'tr' | 'en' };
   wallet: { balance: number };
@@ -41,7 +43,7 @@ export interface SessionPayload {
   season: SeasonInfo;
   serverTime: number;
   limits: { trees: number };
-  features: { billing: boolean };
+  features: { billing: boolean; google: boolean };
 }
 
 export interface TreeSummary {

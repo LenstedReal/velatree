@@ -100,6 +100,7 @@ export async function ensureIndexes(db: DriverDb, log: Logger) {
       await col.createIndex(spec.key, {
         name: spec.name,
         ...(spec.unique ? { unique: true } : {}),
+        ...(spec.sparse ? { sparse: true } : {}),
         ...(spec.expireAfterSeconds !== undefined ? { expireAfterSeconds: spec.expireAfterSeconds } : {}),
       });
     }

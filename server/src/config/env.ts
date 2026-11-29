@@ -28,7 +28,8 @@ const schema = z.object({
   MESSAGE_ENCRYPTION_KEY_ID: z.string().regex(/^[a-z0-9]{1,8}$/).default('k1'),
   MESSAGE_ENCRYPTION_PREVIOUS_KEYS: optional,
   PASSWORD_HASHER: z.enum(['argon2id', 'scrypt']).optional(),
-  MAIL_TRANSPORT: z.enum(['smtp', 'outbox', 'log']).optional(),
+  MAIL_TRANSPORT: z.enum(['resend', 'brevo', 'smtp', 'outbox', 'log']).optional(),
+  MAIL_API_KEY: optional,
   MAIL_FROM: optional,
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().optional(),
@@ -53,7 +54,11 @@ const schema = z.object({
   DODO_API_BASE_URL: optional,
   DODO_PRODUCT_MAP: optional,
   TURNSTILE_SECRET_KEY: optional,
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
 });
+
+export type MailTransport = 'resend' | 'brevo' | 'smtp' | 'outbox' | 'log';
 
 export interface AppConfig {
   env: 'development' | 'test' | 'production';
@@ -65,7 +70,7 @@ export interface AppConfig {
   db: { driver: 'mongo' | 'memory'; uri?: string; name: string };
   secrets: { session: string; messageKeyId: string; messageKeys: Record<string, string> };
   password: { hasher: 'argon2id' | 'scrypt' };
-  mail: { transport: 'smtp' | 'outbox' | 'log'; from: string; smtp: { host?: string; port: number; user?: string; pass?: string; secure: boolean } };
+  mail: { transport: MailTransport; from: string; apiKey?: string; smtp: { host?: string; port: number; user?: string; pass?: string; secure: boolean } };
   proxy: { mode: 'none' | 'render' | 'edge'; edgeSecret?: string };
   client: { serve: boolean; distDir: string };
   assetsBaseUrl: string;
@@ -73,6 +78,7 @@ export interface AppConfig {
   internal: { cronSecret?: string };
   billing: { enabled: boolean; apiKey?: string; webhookKey?: string; environment: 'test_mode' | 'live_mode'; apiBaseUrl: string; products: Record<string, string> };
   turnstile: { secret?: string };
+  google: { enabled: boolean; clientId?: string; clientSecret?: string };
   cookie: { name: string; secure: boolean };
   session: { idleMs: number; absoluteMs: number; touchEveryMs: number };
 }
@@ -94,13 +100,16 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   const env = parsed.data;
   const isProd = env.NODE_ENV === 'production';
   const driver = env.DB_DRIVER ?? (env.MONGO_URI ? 'mongo' : 'memory');
+  // Üretimde varsayılan Resend (HTTPS API): Render'ın ücretsiz planı SMTP portlarını kapatır.
+  const mailTransport: MailTransport = env.MAIL_TRANSPORT ?? (isProd ? (env.SMTP_HOST ? 'smtp' : 'resend') : 'outbox');
   const problems: string[] = [];
   if (isProd) {
     if (driver !== 'mongo' || !env.MONGO_URI) problems.push('Production ortamında DB_DRIVER=mongo ve MONGO_URI zorunlu.');
     if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) problems.push('SESSION_SECRET en az 32 karakter olmalı.');
     if (!env.MESSAGE_ENCRYPTION_KEY) problems.push('MESSAGE_ENCRYPTION_KEY zorunlu.');
-    if ((env.MAIL_TRANSPORT ?? 'smtp') !== 'smtp') problems.push('Production ortamında MAIL_TRANSPORT=smtp olmalı.');
-    if (!env.SMTP_HOST) problems.push('SMTP_HOST zorunlu.');
+    if (mailTransport === 'outbox' || mailTransport === 'log') problems.push('Production ortamında MAIL_TRANSPORT resend, brevo ya da smtp olmalı.');
+    if (mailTransport === 'smtp' && !env.SMTP_HOST) problems.push('MAIL_TRANSPORT=smtp için SMTP_HOST zorunlu.');
+    // MAIL_API_KEY eksikse sunucu yine açılır (site çalışır), e-postalar gönderilmez; günlükte ve /health/ready'de görünür.
     if (!env.APP_BASE_URL.startsWith('https://')) problems.push('APP_BASE_URL https ile başlamalı.');
     if (env.TRUST_PROXY === 'edge' && !env.EDGE_SHARED_SECRET) problems.push('TRUST_PROXY=edge için EDGE_SHARED_SECRET zorunlu.');
   }
@@ -135,8 +144,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     secrets: { session: env.SESSION_SECRET ?? randomBytes(32).toString('base64url'), messageKeyId: env.MESSAGE_ENCRYPTION_KEY_ID, messageKeys },
     password: { hasher: env.PASSWORD_HASHER ?? (isProd ? 'argon2id' : 'scrypt') },
     mail: {
-      transport: env.MAIL_TRANSPORT ?? (isProd ? 'smtp' : 'outbox'),
+      transport: mailTransport,
       from: env.MAIL_FROM ?? `${env.APP_NAME} <no-reply@${new URL(baseUrl).hostname}>`,
+      apiKey: env.MAIL_API_KEY,
       smtp: { host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, user: env.SMTP_USER, pass: env.SMTP_PASS, secure: env.SMTP_SECURE },
     },
     proxy: { mode: env.TRUST_PROXY, edgeSecret: env.EDGE_SHARED_SECRET },
@@ -171,6 +181,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       products,
     },
     turnstile: { secret: env.TURNSTILE_SECRET_KEY },
+    google: { enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
     cookie: { name: isProd ? '__Host-vgt_sid' : 'vgt_sid', secure: isProd },
     session: { idleMs: 7 * DAY, absoluteMs: 30 * DAY, touchEveryMs: 5 * 60 * 1000 },
   };

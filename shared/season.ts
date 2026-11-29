@@ -76,6 +76,7 @@ export const PHASE_LABEL: Record<SeasonPhase, string> = {
 /** Sezon kapalıyken (1 Şubat – 23 Kasım) bile çalışması gereken uçlar: hesap, veri, ödeme portalı, sağlık, web kancaları. */
 export const CLOSED_ALLOW: ReadonlyArray<readonly [string, RegExp]> = [
   ['GET', /^\/api\/v1\/(season|session|health\/(live|ready)|dev\/outbox)$/],
+  ['GET', /^\/api\/v1\/auth\/google\/(start|callback)$/],
   ['POST', /^\/api\/v1\/auth\/(login|logout|forgot-password|reset-password|verify-email)$/],
   ['GET', /^\/api\/v1\/users\/me\/export$/],
   ['DELETE', /^\/api\/v1\/users\/me$/],

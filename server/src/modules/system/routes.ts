@@ -1,11 +1,12 @@
 import type { Deps } from '../../deps.ts';
-import { fail, send, type Handler, type RouterLike } from '../../http/kit.ts';
+import { fail, HttpError, send, type Handler, type RouterLike } from '../../http/kit.ts';
 import { DuplicateKeyError } from '../../db/types.ts';
 import { safeEqual } from '../../lib/util.ts';
 import { seasonState } from '../../../../shared/season.ts';
 import { toSeasonInfo } from '../present.ts';
-import { brandOf, safeSend } from '../auth/routes.ts';
+import { brandOf } from '../auth/routes.ts';
 import { unlockMail } from '../../mail/templates.ts';
+import { MailSendError } from '../../mail/mailer.ts';
 
 const startedAt = Date.now();
 const VERSION = process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? process.env.APP_VERSION ?? 'dev';
@@ -17,7 +18,7 @@ export function registerSystemRoutes(router: RouterLike, deps: Deps) {
   // Hazırlık: yükleme ekranı bunu yoklar; Render uyanınca ve DB bağlıyken 200 döner.
   router.get('/health/ready', async (_req, res) => {
     const dbUp = await Promise.race([deps.db.ping(), new Promise<boolean>((r) => setTimeout(() => r(false), 2500))]);
-    send(res, dbUp ? 200 : 503, { status: dbUp ? 'ready' : 'degraded', db: dbUp ? 'up' : 'down', version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000), serverTime: deps.clock.now() });
+    send(res, dbUp ? 200 : 503, { status: dbUp ? 'ready' : 'degraded', db: dbUp ? 'up' : 'down', mail: deps.mailer.configured ? 'ok' : 'off', version: VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000), serverTime: deps.clock.now() });
   });
 
   // Sezon durumu (Cloudflare kenarı da aynı hesabı yapar; Render'ı uyandırmadan cevap verir).
@@ -31,7 +32,8 @@ export function registerSystemRoutes(router: RouterLike, deps: Deps) {
 }
 
 // 1 Ocak 00:00'da Cloudflare Cron (Worker) tarafından çağrılır: mektubu olan herkese "açıldı" e-postası.
-// Sezon başına bir kez çalışır (iş kilidi), yarıda kalırsa kaldığı yerden devam eder.
+// Sezon başına bir kez çalışır (iş kilidi), yarıda kalırsa kaldığı yerden devam eder. Gönderilemeyen
+// e-postalar (ör. ücretsiz plan kotası doldu) işaretlenmez; cron'un sonraki çalışması onları yeniden dener.
 export function notifyUnlockHandler(deps: Deps): Handler {
   return async (req, res) => {
     const secret = deps.config.internal.cronSecret;
@@ -42,6 +44,7 @@ export function notifyUnlockHandler(deps: Deps): Handler {
     const jobId = `notify-unlock:${season.id}`;
     const existing = await deps.db.jobs.findOne({ _id: jobId });
     if (existing?.status === 'done') return send(res, 200, { already: true, processed: existing.processed });
+    if (!deps.mailer.configured) throw new HttpError(503, 'MAIL_NOT_CONFIGURED', 'E-posta servisi yapılandırılmadı; bildirimler gönderilmedi.');
     if (!existing) {
       try {
         await deps.db.jobs.insertOne({ _id: jobId, status: 'running', startedAt: deps.clock.date(), finishedAt: null, processed: 0 });
@@ -53,6 +56,7 @@ export function notifyUnlockHandler(deps: Deps): Handler {
     const counts = new Map<string, number>();
     for (const t of trees) counts.set(t.ownerId, (counts.get(t.ownerId) ?? 0) + t.stats.messages);
     let processed = 0;
+    let failed = 0;
     for (const [ownerId, count] of counts) {
       const marker = `${jobId}:${ownerId}`;
       try {
@@ -63,11 +67,18 @@ export function notifyUnlockHandler(deps: Deps): Handler {
       }
       const user = await deps.db.users.findOne({ _id: ownerId });
       if (user && user.settings.emailNotifications && user.accountStatus === 'active') {
-        await safeSend(deps, unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));
-        processed++;
+        try {
+          await deps.mailer.send(unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));
+          processed++;
+        } catch (err) {
+          deps.log.error('mail_failed', { err, tag: 'unlock' });
+          await deps.db.jobs.deleteOne({ _id: marker }); // bir sonraki çalıştırmada yeniden denensin
+          failed++;
+          if (err instanceof MailSendError && err.quota) break; // kota doldu: bugün daha fazla deneme yok
+        }
       }
     }
-    await deps.db.jobs.updateOne({ _id: jobId }, { $set: { status: 'done', finishedAt: deps.clock.date() }, $inc: { processed } });
-    send(res, 200, { processed, owners: counts.size });
+    await deps.db.jobs.updateOne({ _id: jobId }, { $set: { status: failed ? 'running' : 'done', finishedAt: deps.clock.date() }, $inc: { processed } });
+    send(res, 200, { processed, owners: counts.size, ...(failed ? { pending: failed } : {}) });
   };
 }

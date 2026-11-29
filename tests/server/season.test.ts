@@ -2,6 +2,7 @@ import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { seasonState, seasonForYear } from '../../shared/season.ts';
 import { BASE_TREE, PASSWORD, registerVerified, startTestApp, type TestApp } from './helpers.ts';
+import { MailSendError } from '../../server/src/mail/mailer.ts';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -82,9 +83,18 @@ describe('Sezon kapısı API’de', () => {
     const hit = (auth?: string) => app.client().req('POST', '/api/v1/internal/notify-unlock', undefined, auth ? { Authorization: `Bearer ${auth}` } : {});
     assert.equal((await hit()).status, 404);
     assert.equal((await hit('yanlis-anahtar')).status, 404);
+    // Kota dolarsa (ücretsiz e-posta planı) kimse "gönderildi" sayılmaz; sonraki çalıştırma yeniden dener.
+    const realSend = app.deps.mailer.send;
+    app.deps.mailer.send = async () => { throw new MailSendError('E-posta kotası doldu', 429, true); };
+    const blocked = await hit('cron-test-secret-123456');
+    app.deps.mailer.send = realSend;
+    assert.equal(blocked.status, 200);
+    assert.equal(blocked.json.processed, 0);
+    assert.ok(blocked.json.pending >= 1);
     const first = await hit('cron-test-secret-123456');
     assert.equal(first.status, 200);
     assert.ok(first.json.processed >= 1);
+    assert.equal(first.json.pending, undefined);
     assert.ok((app.deps.mailer.outbox ?? []).some((m) => m.tag === 'unlock'));
     const again = await hit('cron-test-secret-123456');
     assert.equal(again.json.already, true);

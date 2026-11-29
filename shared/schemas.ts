@@ -74,7 +74,7 @@ export const profileUpdateSchema = z
 
 export const deleteAccountSchema = z
   .object({
-    password: z.string().min(1, 'Şifren gerekli.').max(128),
+    password: z.string().max(128).optional(), // Google ile açılmış, şifresiz hesaplarda yok
     confirm: z.string().refine((v) => v.trim().toLocaleUpperCase('tr-TR') === 'SİL', 'Onaylamak için SİL yaz.'),
   })
   .strict();

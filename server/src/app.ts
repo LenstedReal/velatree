@@ -15,6 +15,7 @@ import { createPasswordHasher } from './modules/auth/password.ts';
 import { LoginGuard, loadSession, seasonGate } from './modules/auth/guards.ts';
 import { createDodoClient } from './modules/billing/provider.ts';
 import { registerAuthRoutes } from './modules/auth/routes.ts';
+import { registerGoogleRoutes } from './modules/auth/google.ts';
 import { registerUserRoutes } from './modules/users/routes.ts';
 import { registerTreeRoutes } from './modules/trees/routes.ts';
 import { registerMessageRoutes } from './modules/messages/routes.ts';
@@ -45,7 +46,7 @@ export async function buildDeps(config: AppConfig, o: DepsOverrides = {}): Promi
     log,
     clock,
     fetch: fetchImpl,
-    mailer: await createMailer(config, log),
+    mailer: await createMailer(config, log, fetchImpl),
     hasher: await createPasswordHasher(config.password.hasher, o.scryptLn),
     limiter: new RateLimiter(clock),
     loginGuard: new LoginGuard(clock),
@@ -70,6 +71,7 @@ export function buildApp(deps: Deps, express: ExpressLike): AppLike {
   const api = express.Router();
   registerSystemRoutes(api, deps);
   registerAuthRoutes(api, deps);
+  registerGoogleRoutes(api, deps);
   registerUserRoutes(api, deps);
   registerTreeRoutes(api, deps);
   registerMessageRoutes(api, deps);

@@ -3,6 +3,7 @@ import type { CollectionKey } from './types.ts';
 export interface IndexSpec {
   key: Record<string, 1 | -1>;
   unique?: boolean;
+  sparse?: boolean;
   expireAfterSeconds?: number;
   name?: string;
 }
@@ -32,6 +33,7 @@ export const INDEXES: Record<CollectionKey, IndexSpec[]> = {
   users: [
     { key: { normalizedEmail: 1 }, unique: true, name: 'uniq_email' },
     { key: { handle: 1 }, unique: true, name: 'uniq_handle' },
+    { key: { googleSub: 1 }, unique: true, sparse: true, name: 'uniq_google' },
   ],
   friendships: [
     { key: { users: 1, status: 1 }, name: 'by_user' },

@@ -19,7 +19,9 @@ export const GATE_COOKIE = 'vgt_gate';
 export const GATE_TTL_SECONDS = 12 * 60 * 60;
 // Kapıdan muaf yollar: sezon bilgisi, kapının kendisi, sağlık yoklaması (yalnızca durum döner,
 // X-Gate başlığıyla kapı durumunu bildirir), ödeme bildirimleri ve zamanlanmış görevler.
-const GATE_FREE = [/^\/api\/v1\/season$/, /^\/api\/v1\/gate$/, /^\/api\/v1\/health\//, /^\/api\/v1\/billing\/webhooks\//, /^\/api\/v1\/internal\//];
+// Google ile giriş sayfa geçişleridir (fetch değil): Google'dan dönüşte kapı çerezi gönderilmeyebilir; akışı state + PKCE korur.
+const GOOGLE_FLOW = /^\/api\/v1\/auth\/google\/(start|callback)$/;
+const GATE_FREE = [/^\/api\/v1\/season$/, /^\/api\/v1\/gate$/, /^\/api\/v1\/health\//, /^\/api\/v1\/billing\/webhooks\//, /^\/api\/v1\/internal\//, GOOGLE_FLOW];
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
@@ -134,6 +136,8 @@ export async function onRequest({ request, env }: Ctx): Promise<Response> {
     if (gate !== 'off') out.headers.set('X-Gate', gate);
     return out;
   } catch {
+    // Sayfa geçişinde ham JSON yerine giriş sayfasına dostça bir mesajla dön.
+    if (GOOGLE_FLOW.test(path)) return new Response(null, { status: 302, headers: { Location: '/login?google=gecici', 'Cache-Control': 'no-store' } });
     return problem(503, 'UPSTREAM_UNAVAILABLE', 'Ağaçlar uyanıyor. Birkaç saniye sonra tekrar dener misin?', { 'Retry-After': '3', ...(gate !== 'off' ? { 'X-Gate': gate } : {}) });
   }
 }

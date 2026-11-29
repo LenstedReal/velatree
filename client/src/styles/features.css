@@ -310,3 +310,10 @@
 .gate__widget { width: 100%; display: grid; justify-items: center; }
 @keyframes gateGlow { 50% { opacity: 0.45; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .gate, .gate__spark { transition: none; animation: none; } }
+
+/* ── Google ile giriş ─────────────────────────────────────────── */
+.btn--google { color: #1f1f1f; background: #ffffff; border-color: #dadce0; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); text-decoration: none; }
+.btn--google:hover:not(:disabled) { background: #f6f8fb; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24); }
+.btn--google:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 3px; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--text-muted, rgba(255, 255, 255, 0.55)); font-size: 12px; letter-spacing: 0.04em; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }

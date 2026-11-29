@@ -7,7 +7,8 @@ export interface UserDoc {
   email: string;
   normalizedEmail: string;
   handle: string; // arkadaş daveti için benzersiz kullanıcı adı
-  passwordHash: string;
+  passwordHash: string; // Google ile açılan hesaplarda boş: şifre "Şifremi unuttum" ile sonradan belirlenebilir
+  googleSub?: string; // Google hesabının kalıcı kimliği (bağlıysa)
   displayName: string;
   avatar: string;
   emailVerifiedAt: Date | null;

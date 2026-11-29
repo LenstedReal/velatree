@@ -35,6 +35,36 @@ const stopAll = () => servers.forEach((s) => s.kill('SIGTERM'));
 process.on('exit', stopAll);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// GitHub Actions'ta (özel depo: 2 çekirdek, GPU yok) 3D sahne yazılımla çizilir ve çok yavaştır. Orada süreleri uzat,
+// kare hızını ~5/sn ile sınırla ki ekran görüntüsü ve tıklamalar işlemci bulabilsin. Yerelde davranış aynı kalır.
+const CI = Boolean(process.env.CI);
+const SLOW = CI ? 4 : 1;
+async function newContext(options) {
+  const c = await browser.newContext(options);
+  c.setDefaultTimeout(30_000 * SLOW);
+  c.setDefaultNavigationTimeout(30_000 * SLOW);
+  if (CI) {
+    await c.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      const caf = window.cancelAnimationFrame.bind(window);
+      const pending = new Map();
+      let seq = 0;
+      window.requestAnimationFrame = (cb) => {
+        const id = ++seq;
+        pending.set(id, { t: setTimeout(() => pending.set(id, { r: raf((ts) => { pending.delete(id); cb(ts); }) }), 180) });
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => {
+        const p = pending.get(id);
+        if (!p) return;
+        if (p.r !== undefined) caf(p.r);
+        else clearTimeout(p.t);
+        pending.delete(id);
+      };
+    });
+  }
+  return c;
+}
 const results = [];
 const errors = [];
 const step = async (name, fn) => {
@@ -45,13 +75,13 @@ const watch = (p) => {
   p.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_TUNNEL_CONNECTION_FAILED|favicon|Failed to load resource: the server responded with a status of (401|404|409|423)/.test(m.text())) errors.push(m.text()); });
 };
-const booted = (p) => p.waitForSelector('#boot', { state: 'detached', timeout: 30_000 });
-const stageReady = (p) => p.waitForSelector('.stage[data-phase="ready"], .stage[data-phase="fallback"]', { timeout: 60_000 });
+const booted = (p) => p.waitForSelector('#boot', { state: 'detached', timeout: 30_000 * SLOW });
+const stageReady = (p) => p.waitForSelector('.stage[data-phase="ready"], .stage[data-phase="fallback"]', { timeout: 60_000 * SLOW });
 
 try {
   // ═══ 1) SEZON AÇIK ═══════════════════════════════════════════════════
   const BASE = await startServer(4870, 'open');
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   watch(page);
 
@@ -125,13 +155,13 @@ try {
     await page.getByRole('button', { name: /Örgü Etek/ }).click();
     const slug = treeUrl.split('/').pop();
     let kinds = [];
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 30 * SLOW; i++) {
       await page.waitForTimeout(500);
       const r = await page.evaluate(async (s) => (await fetch(`/api/v1/trees/${s}`)).json(), slug);
       kinds = r.layout.items.map((x) => x.catalogId);
       if (kinds.includes('skirt_knit') && kinds.filter((k) => k === 'orn_bauble_ruby').length >= 2) break;
     }
-    await page.getByText('Kaydedildi ✓').waitFor({ timeout: 15_000 });
+    await page.getByText('Kaydedildi ✓').waitFor({ timeout: 15_000 * SLOW });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${shots}/05-duzenleyici.png` });
     if (kinds.filter((k) => k === 'orn_bauble_ruby').length < 2) throw new Error(`süsler kaydedilmedi: ${kinds.join(',')}`);
@@ -147,7 +177,7 @@ try {
   });
 
   await step('misafir (mobil dokunmatik) ağaçta yer seçerek mektup bırakır', async () => {
-    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const g = await m.newPage();
     watch(g);
     await g.goto(treeUrl);
@@ -222,7 +252,7 @@ try {
   });
 
   await step('arkadaşlık: kullanıcı adıyla istek, karşı taraf profilden kabul eder', async () => {
-    const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const other = await newContext({ viewport: { width: 1280, height: 800 } });
     const o = await other.newPage();
     watch(o);
     await o.goto(`${BASE}/register`);
@@ -264,7 +294,7 @@ try {
   });
 
   await step('mobil landing', async () => {
-    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
+    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
     const p = await m.newPage();
     watch(p);
     await p.goto(BASE);
@@ -278,7 +308,7 @@ try {
   // ═══ 2) MÜHÜRLER AÇIK (reveal) ═══════════════════════════════════════
   await step('reveal: şerit görünür, yeni ağaç/mesaj kapalı', async () => {
     const RB = await startServer(4871, 'reveal');
-    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const c = await newContext({ viewport: { width: 1280, height: 800 } });
     const p = await c.newPage();
     watch(p);
     await p.goto(`${RB}/register`);
@@ -302,7 +332,7 @@ try {
   // ═══ 3) SEZON KAPALI ════════════════════════════════════════════════
   await step('kapalı sezon: dinleniyor sayfası, sunucu oturumu hiç istenmez', async () => {
     const CB = await startServer(4872, 'closed');
-    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const c = await newContext({ viewport: { width: 1280, height: 800 } });
     const p = await c.newPage();
     watch(p);
     const calls = [];

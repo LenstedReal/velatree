@@ -60,7 +60,7 @@ export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPaylo
     season: toSeasonInfo(currentSeason(deps, req), deps.config.season.timezone),
     serverTime: now,
     limits: { trees: user ? (access.deluxe ? DELUXE_TREE_LIMIT : FREE_TREE_LIMIT) : 0 },
-    features: { billing: deps.config.billing.enabled },
+    features: { billing: deps.config.billing.enabled, google: deps.config.google.enabled },
   };
 }
 
@@ -77,7 +77,7 @@ export function makeHandle(displayName: string): string {
   return `${base}.${String(Math.floor(1000 + Math.random() * 9000))}`;
 }
 
-async function startSession(deps: Deps, req: Req, res: Res, user: UserDoc) {
+export async function startSession(deps: Deps, req: Req, res: Res, user: UserDoc) {
   const previous = readCookie(req, deps.config.cookie.name);
   if (previous) await deps.db.sessions.deleteOne({ _id: sha256(previous) }); // oturum sabitlemeye karşı
   await createSession(deps, req, res, user._id);
@@ -228,6 +228,7 @@ export function registerAuthRoutes(router: RouterLike, deps: Deps) {
   router.post('/auth/change-password', requireUser(), rateLimit(limiter, 'change-password', 10, HOUR, (req) => mustUser(req)._id), async (req, res) => {
     const user = mustUser(req);
     const input = parse(changePasswordSchema, req.body);
+    if (!user.passwordHash) throw new HttpError(400, 'NO_PASSWORD', 'Hesabında henüz şifre yok. Giriş sayfasındaki “Şifremi unuttum” ile e-postana gelen bağlantıdan şifre belirleyebilirsin.');
     if (!(await deps.hasher.verify(user.passwordHash, input.currentPassword))) throw new HttpError(400, 'INVALID_PASSWORD', 'Mevcut şifren hatalı.');
     const now = clock.date();
     await db.users.updateOne({ _id: user._id }, { $set: { passwordHash: await deps.hasher.hash(input.newPassword), passwordChangedAt: now, updatedAt: now } });

@@ -114,7 +114,10 @@ export function registerUserRoutes(router: RouterLike, deps: Deps) {
   router.delete('/users/me', requireUser(), rateLimit(limiter, 'delete-account', 5, HOUR, (req) => mustUser(req)._id), async (req, res) => {
     const user = mustUser(req);
     const input = parse(deleteAccountSchema, req.body);
-    if (!(await deps.hasher.verify(user.passwordHash, input.password))) throw new HttpError(400, 'INVALID_PASSWORD', 'Şifren hatalı.');
+    if (user.passwordHash) {
+      if (!input.password) throw new HttpError(400, 'INVALID_PASSWORD', 'Onay için şifreni yaz.');
+      if (!(await deps.hasher.verify(user.passwordHash, input.password))) throw new HttpError(400, 'INVALID_PASSWORD', 'Şifren hatalı.');
+    }
     const renewing = await db.entitlements.findOne({ userId: user._id, kind: 'deluxe', status: 'active', renewing: true });
     if (renewing) {
       throw fail.conflict('SUBSCRIPTION_ACTIVE', 'Yenilenen bir Premium Deluxe aboneliğin var. Hesabını silmeden önce Ayarlar → Ödeme bölümünden aboneliğini iptal et; böylece tekrar ücret alınmaz.');

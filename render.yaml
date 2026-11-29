@@ -1,6 +1,8 @@
 # Render Blueprint — tek web servisi (Express API). Site ve açılış ekranı Cloudflare'den sunulur;
-# kenar kapısı /api/* isteklerini buraya aktarır (üretimde yalnızca kenardan erişim). Gizli değerleri (sync: false)
-# yalnızca Render panelinden gir; bu dosyaya asla gerçek anahtar yazma.
+# kenar kapısı /api/* isteklerini buraya aktarır (üretimde yalnızca kenardan erişim).
+# generateValue: Render rastgele 256 bitlik değeri kendisi üretir (yalnızca ilk kurulumda; sonra değişmez).
+# sync: false: değeri Blueprint kurulurken panelde sen girersin (boş bırakılabilir, sonra Environment'tan eklenir).
+# Bu dosyaya asla gerçek anahtar yazma.
 services:
   - type: web
     name: velatree-api
@@ -36,25 +38,23 @@ services:
         value: velatree
       - key: SESSION_SECRET
         generateValue: true
+      # Mühürlü mektupların anahtarı. Render üretir; Environment'tan bir kopyasını parola yöneticine al:
+      # bu anahtar kaybolursa mühürlü mektuplar bir daha açılamaz.
       - key: MESSAGE_ENCRYPTION_KEY
-        sync: false
+        generateValue: true
       - key: MESSAGE_ENCRYPTION_KEY_ID
         value: k1
       - key: PASSWORD_HASHER
         value: argon2id
+      # Cloudflare ile ortak gizliler: Render üretir, aynısı GitHub'a girilir (gh secret set …).
       - key: EDGE_SHARED_SECRET
-        sync: false
+        generateValue: true
       - key: CRON_SECRET
-        sync: false
+        generateValue: true
+      # E-posta HTTPS API ile gider (Render ücretsiz planı SMTP portlarını kapatır). Brevo için: brevo.
       - key: MAIL_TRANSPORT
-        value: smtp
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
+        value: resend
+      - key: MAIL_API_KEY
         sync: false
       - key: MAIL_FROM
         value: Vela Glow Tree <no-reply@lenstedreal.xyz>
@@ -67,6 +67,11 @@ services:
       - key: DODO_PRODUCT_MAP
         sync: false
       - key: TURNSTILE_SECRET_KEY
+        sync: false
+      # Google ile giriş (Google Cloud → Google Auth Platform → Clients). İkisi de doluysa düğme görünür.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
       # Sezon takvimi (varsayılan: her yıl 24 Kasım açılış, 1 Ocak kilit, 31 Ocak kapanış, İstanbul)
       - key: SEASON_OPEN_MONTH_DAY

@@ -47,6 +47,6 @@ npm run dev -- --season=reveal   # 1 Ocak sonrasını taklit et (open | reveal |
 ```
 
 ## Yayına alma
-Adım adım: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — Cloudflare (Worker'lar + Turnstile, IP girmeden), Render, MongoDB Atlas, Oracle Object Storage, Dodo Payments (`npm run dodo:setup`), SMTP, AdSense, Turnstile ve yayın öncesi kontrol listesi.
+Adım adım: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — Cloudflare (Worker'lar + Turnstile, IP girmeden), Render, MongoDB Atlas, Oracle Object Storage, Dodo Payments (`npm run dodo:setup`), e-posta (Resend/Brevo API), AdSense, Turnstile ve yayın öncesi kontrol listesi.
 
 Belgeler: [Mimari](docs/ARCHITECTURE.md) · [Veritabanı](docs/DATABASE.md) · [API](docs/API.md) · [3D motor ve varlıklar](docs/3D.md)

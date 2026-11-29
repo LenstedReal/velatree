@@ -15,6 +15,8 @@ export function toPublicUser(u: UserDoc): PublicUser {
     avatar: u.avatar,
     role: u.role,
     emailVerified: Boolean(u.emailVerifiedAt),
+    hasPassword: Boolean(u.passwordHash),
+    google: Boolean(u.googleSub),
     createdAt: u.createdAt.toISOString(),
     settings: { emailNotifications: u.settings.emailNotifications, locale: u.settings.locale },
     wallet: { balance: u.wallet?.balance ?? 0 },

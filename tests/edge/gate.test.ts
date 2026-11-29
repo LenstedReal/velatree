@@ -118,6 +118,18 @@ describe('Kenar kapısı', () => {
     }
   });
 
+  test('Google ile giriş sayfa geçişleri kapıdan muaftır; Render uyuyorsa giriş sayfasına dostça döner', async () => {
+    const env = openEnv({ TURNSTILE_SECRET_KEY: SECRET });
+    for (const p of ['/api/v1/auth/google/start', '/api/v1/auth/google/callback?state=a&code=b']) {
+      const res = await onRequest({ request: req(p), env });
+      assert.equal(res.status, 200, p);
+    }
+    globalThis.fetch = (async () => { throw new Error('bağlantı yok'); }) as typeof fetch;
+    const down = await onRequest({ request: req('/api/v1/auth/google/start'), env });
+    assert.equal(down.status, 302);
+    assert.equal(down.headers.get('Location'), '/login?google=gecici');
+  });
+
   test('sezon kapalıyken sunucu hiç uyandırılmaz', async () => {
     // Gelecekte açılacak tek seferlik pencere: şu an sezon öncesi (kapalı)
     const closed = openEnv({
