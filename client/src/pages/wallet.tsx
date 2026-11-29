@@ -132,7 +132,7 @@ function PirilInner() {
               return (
                 <div key={s.stage} className="stage-row" data-reached={(info?.progress ?? 0) >= s.at}>
                   <button className="stage-row__dot" aria-label={`${s.title} önizle`} aria-pressed={stage === s.stage} onClick={() => setPreview(s.stage === preview ? null : s.stage)}>{s.stage}</button>
-                  <span><b>{s.title}</b><small className="muted">{s.at} mesaj · {s.perk}</small></span>
+                  <span><b>{s.title}</b><small className="muted">{s.at === 0 ? 'Başlangıç' : `${s.at} mesajda açılır`} · {s.perk}</small></span>
                   {reward && (reward.claimed ? <span className="badge badge--green">+{reward.amount} alındı</span> : reward.reached ? <Button busy={busy === s.stage} className="btn btn--gold btn--sm" onClick={() => claim(s.stage)}>+{reward.amount} ❄ al</Button> : <span className="badge">+{reward.amount} ❄</span>)}
                 </div>
               );
