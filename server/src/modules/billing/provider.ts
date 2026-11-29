@@ -35,7 +35,8 @@ export function createDodoClient(billing: AppConfig['billing'], log: Logger, fet
     }
     const text = await res.text();
     if (!res.ok) {
-      log.error('dodo_error', { status: res.status, path });
+      // Dodo'nun kendi hata metni (ör. hesap askıda, eksik ayar) günlüğe yazılır; anahtar ya da kart bilgisi içermez
+      log.error('dodo_error', { status: res.status, path, reason: text.replace(/\s+/g, ' ').slice(0, 300) });
       throw new HttpError(502, 'PAYMENT_PROVIDER_ERROR', 'Ödeme başlatılamadı. Biraz sonra tekrar dene.', { providerStatus: res.status });
     }
     try {
