@@ -23,6 +23,16 @@ export const GATE_TTL_SECONDS = 12 * 60 * 60;
 const GOOGLE_FLOW = /^\/api\/v1\/auth\/google\/(start|callback)$/;
 const GATE_FREE = [/^\/api\/v1\/season$/, /^\/api\/v1\/gate$/, /^\/api\/v1\/health\//, /^\/api\/v1\/billing\/webhooks\//, /^\/api\/v1\/internal\//, GOOGLE_FLOW];
 
+// Cloudflare'in doğruladığı arama ve reklam tarayıcıları (Googlebot, Google reklam denetimi) Turnstile'ı geçemez;
+// yalnızca okuma isteklerinde kapıdan muaftır. Kategori kullanıcı ajanından değil Cloudflare'in kendi bot
+// doğrulamasından gelir, taklit edilemez. Alan hiç gelmezse kapı her zamanki gibi çalışır.
+export function verifiedCrawler(request: Request): boolean {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  const category = (request as Request & { cf?: { verifiedBotCategory?: unknown } }).cf?.verifiedBotCategory;
+  const c = typeof category === 'string' ? category.toLowerCase() : '';
+  return c.startsWith('search engine crawler') || c.startsWith('advertising');
+}
+
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 const problem = (status: number, code: string, message: string, headers: Record<string, string> = {}, details?: unknown) =>
@@ -109,7 +119,7 @@ export async function onRequest({ request, env }: Ctx): Promise<Response> {
   }
 
   let gate: 'off' | 'ok' | 'required' = 'off';
-  if (gateSecret) gate = (await gateValid(request.headers.get('Cookie'), gateSecret, now)) ? 'ok' : 'required';
+  if (gateSecret && !verifiedCrawler(request)) gate = (await gateValid(request.headers.get('Cookie'), gateSecret, now)) ? 'ok' : 'required';
   if (gate === 'required' && !GATE_FREE.some((r) => r.test(path))) {
     return problem(403, 'GATE_REQUIRED', 'Devam etmeden önce kısa bir kontrol yapalım.', { 'X-Gate': 'required' });
   }
@@ -133,6 +143,7 @@ export async function onRequest({ request, env }: Ctx): Promise<Response> {
     const res = await fetch(target, init);
     const out = new Response(res.body, res);
     out.headers.set('X-Edge', 'vela');
+    out.headers.set('X-Robots-Tag', 'noindex'); // API yanıtları arama sonuçlarına girmez
     if (gate !== 'off') out.headers.set('X-Gate', gate);
     return out;
   } catch {

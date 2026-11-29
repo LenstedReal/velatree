@@ -1,5 +1,11 @@
 User-agent: *
 Allow: /
+# Herkese açık sayfaların çizimi için gereken okuma uçları (yanıtlar dizinlenmez: X-Robots-Tag)
+Allow: /api/v1/health/
+Allow: /api/v1/season
+Allow: /api/v1/session
+Allow: /api/v1/trees/discover
+Allow: /api/v1/trees/top
 Disallow: /api/
 Disallow: /settings
 Disallow: /dashboard

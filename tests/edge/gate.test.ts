@@ -63,6 +63,25 @@ describe('Kenar kapısı', () => {
     assert.equal(calls.length, 0);
   });
 
+  test('Cloudflare doğrulamalı arama ve reklam tarayıcıları yalnızca okuma isteklerinde kapıdan muaftır', async () => {
+    const env = openEnv({ TURNSTILE_SECRET_KEY: SECRET });
+    const crawl = (path: string, category: string, init: RequestInit = {}) => {
+      const r = req(path, init);
+      Object.defineProperty(r, 'cf', { value: { verifiedBotCategory: category } });
+      return r;
+    };
+    const ok = await onRequest({ request: crawl('/api/v1/session', 'Search Engine Crawler'), env });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('X-Gate'), null, 'tarayıcıya kapı gösterilmez');
+    assert.equal(ok.headers.get('X-Robots-Tag'), 'noindex', 'API yanıtları dizinlenmez');
+    assert.equal((await onRequest({ request: crawl('/api/v1/trees/discover', 'Advertising & Marketing'), env })).status, 200);
+    const before = calls.length;
+    assert.equal((await onRequest({ request: crawl('/api/v1/auth/login', 'Search Engine Crawler', { method: 'POST', body: '{}' }), env })).status, 403, 'yazma istekleri muaf değil');
+    assert.equal((await onRequest({ request: crawl('/api/v1/session', 'AI Crawler'), env })).status, 403, 'diğer bot türleri muaf değil');
+    assert.equal((await onRequest({ request: req('/api/v1/session', { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } }), env })).status, 403, 'kullanıcı ajanı taklidi yetmez');
+    assert.equal(calls.length, before, "reddedilenler Render'a ulaşmaz");
+  });
+
   test('sağlık yoklaması kapıdan muaftır ve kapı durumunu başlıkla bildirir', async () => {
     const res = await onRequest({ request: req('/api/v1/health/ready'), env: openEnv({ TURNSTILE_SECRET_KEY: SECRET }) });
     assert.equal(res.status, 200);
