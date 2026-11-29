@@ -19,7 +19,7 @@ import retention from '../legal/retention.md';
 export function Landing() {
   useTitle('Ağacını kur, mektuplar yılbaşında açılsın');
   const { session } = useSession();
-  const { season } = useSeason();
+  const { season, reveal } = useSeason();
   const [opened, setOpened] = useState(false);
   const [live, setLive] = useState(false);
   const [liveReady, setLiveReady] = useState(false);
@@ -31,7 +31,9 @@ export function Landing() {
     return () => { if (!idle) clearTimeout(t); };
   }, [wide]);
   const showcase = useMemo<ViewerState>(() => ({ ...SHOWCASE, items: showcaseItems() }), []);
-  const cta = session?.user ? '/dashboard' : '/register';
+  // 1 Ocak'tan sonra yeni ağaç kurulamaz: davet "mektuplarını aç"a döner
+  const cta = session?.user ? '/dashboard' : reveal ? '/login' : '/register';
+  const ctaText = reveal ? 'Mektuplarını aç' : 'Ağacını ücretsiz kur';
   return (
     <>
       <section className="hero">
@@ -41,10 +43,11 @@ export function Landing() {
             <h1 className="h1">Ağacını kur.<br />Işıklarını yak.<br /><em className="text-gold">Mektuplar</em> yılbaşı gecesi açılsın.</h1>
             <p className="lead">Gerçek 3D yılbaşı ağacını süsle, tek bağlantıyla paylaş. Sevdiklerin dallarına süs assın, mühürlü mektup ve hediye bıraksın — hepsi yeni yılın ilk saniyesinde, aynı anda açılır.</p>
             <div className="hero__actions">
-              <Link to={cta} className="btn btn--gold btn--lg" onPointerEnter={() => void preloadEngine().catch(() => {})} onFocus={() => void preloadEngine().catch(() => {})}>Ağacını ücretsiz kur <span aria-hidden="true">→</span></Link>
+              <Link to={cta} className="btn btn--gold btn--lg" onPointerEnter={() => void preloadEngine().catch(() => {})} onFocus={() => void preloadEngine().catch(() => {})}>{ctaText} <span aria-hidden="true">→</span></Link>
               <Link to="/discover" className="btn btn--secondary btn--lg">Ağaçları keşfet</Link>
             </div>
             {season && season.phase === 'open' && <Countdown target={season.unlockAt} />}
+            {reveal && <p className="muted" style={{ margin: 0 }}>Mühürler açıldı ✦ Mektuplarını ve hediyelerini 31 Ocak’a kadar okuyabilirsin. Yeni ağaçlar 24 Kasım’da yeniden kurulur.</p>}
             <div className="hero__meta"><span>GERÇEK 3D</span><span>MÜHÜRLÜ MEKTUPLAR</span><span>YILBAŞI SÜRPRİZİ</span><span>HER CİHAZDA</span></div>
           </div>
           <div className={`hero__stage ${liveReady ? 'is-live' : ''}`}>
@@ -152,7 +155,8 @@ export function Landing() {
         {[
           ['Mektupları 1 Ocak’tan önce okuyabilir miyim?', 'Hayır, kimse okuyamaz, sen de. Mektuplar yılbaşı gecesi 00:00’da (İstanbul saatiyle) hep birlikte açılır.'],
           ['Mesaj bırakmak için hesap gerekiyor mu?', 'Evet. Herkes ücretsiz bir hesapla giriş yapar; böylece her mektubun kimden geldiği bellidir ve ağaçlar güvende kalır. Kayıt bir dakikadan kısa sürer.'],
-          ['Ağacım kimlere görünür?', 'Herkese açık ağaçlar Keşfet’te listelenebilir. “Bağlantıyla” seçeneğinde yalnızca bağlantıyı bilenler görür. Özel ağacı yalnızca sen görürsün.'],
+          ['Ağacım kimlere görünür?', 'Herkese açık ağaçlar Keşfet’te listelenebilir. “Bağlantıyla” seçeneğinde yalnızca bağlantıyı bilenler, “Arkadaşlar” seçeneğinde yalnızca arkadaşların görür. Özel ağacı yalnızca sen görürsün.'],
+          ['Ağacıma mektup gelince haberim olur mu?', 'Evet. İzin verirsen tarayıcı bildirimi gelir (Ayarlar → Bildirimler); 1 Ocak 00:00’da da “Mektupların açıldı” bildirimi ve e-postası gönderilir. iPhone’da bildirimler, site Ana Ekran’a eklenince çalışır.'],
           ['Rahatsız edici bir mesaj gelirse?', 'Mesajı gizleyebilir, silebilir, raporlayabilir ve göndereni engelleyebilirsin. Engellenen kişi ağaçlarına yeniden mesaj bırakamaz.'],
           ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeleri güvenli ödeme ortağımız Dodo Payments alır.'],
           ['Verilerimi silebilir miyim?', 'Evet. Ayarlar → Gizlilik ve veri bölümünden tüm verilerini indirebilir ya da hesabını kalıcı olarak silebilirsin.'],
@@ -161,7 +165,7 @@ export function Landing() {
 
       <section className="section shell" style={{ textAlign: 'center' }}>
         <h2 className="h2 display" style={{ fontStyle: 'italic', fontWeight: 500 }}>Bu yıl ağacın boş kalmasın.</h2>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 22 }}><Link to={cta} className="btn btn--gold btn--lg">Hemen başla</Link></div>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 22 }}><Link to={cta} className="btn btn--gold btn--lg">{reveal ? 'Mektuplarını aç' : 'Hemen başla'}</Link></div>
       </section>
     </>
   );
@@ -169,6 +173,8 @@ export function Landing() {
 
 export function Discover() {
   useTitle('Keşfet');
+  const { session } = useSession();
+  const { open } = useSeason();
   const [sort, setSort] = useState<'new' | 'popular'>('new');
   const [page, setPage] = useState(1);
   const state = useAsync(() => api<{ items: TreeSummary[]; pageSize: number }>('GET', `/trees/discover?sort=${sort}&page=${page}`), [sort, page]);
@@ -183,7 +189,7 @@ export function Discover() {
       </PageHead>
       {state.error && <ErrorState text={state.error.message} onRetry={state.reload} />}
       {state.loading && <div className="grid-auto">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" style={{ height: 300 }} />)}</div>}
-      {state.data && !state.data.items.length && <EmptyState icon="🌌" title="Henüz herkese açık ağaç yok" text="İlk ağacı sen kur; sezonun ilk ışığı senden yansın." action={<Link to="/register" className="btn btn--gold">Ağacını kur</Link>} />}
+      {state.data && !state.data.items.length && <EmptyState icon="🌌" title="Henüz herkese açık ağaç yok" text="İlk ağacı sen kur; sezonun ilk ışığı senden yansın." action={open ? <Link to={session?.user ? '/trees/new' : '/register'} className="btn btn--gold">Ağacını kur</Link> : undefined} />}
       {state.data && state.data.items.length > 0 && <div className="grid-auto">{state.data.items.map((t) => <TreeCard key={t.id} tree={t} to={`/t/${t.slug}`} />)}</div>}
       {state.data && (page > 1 || state.data.items.length >= state.data.pageSize) && (
         <div className="pager"><button className="btn btn--ghost btn--sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>← Önceki</button><span>{page}</span><button className="btn btn--ghost btn--sm" disabled={state.data.items.length < state.data.pageSize || page >= 5} onClick={() => setPage((p) => p + 1)}>Sonraki →</button></div>
@@ -194,6 +200,8 @@ export function Discover() {
 
 export function Top100() {
   useTitle('Top 100');
+  const { session } = useSession();
+  const { open } = useSeason();
   const state = useAsync(() => api<{ items: TreeSummary[]; seasonId: string }>('GET', '/trees/top'), []);
   const items = state.data?.items ?? [];
   return (
@@ -204,7 +212,7 @@ export function Top100() {
       <p className="muted" style={{ marginTop: -12 }}>Sıralama herkese açık ağaçlardaki süs sayısına göre; eşitlikte ziyaret sayısı belirler. Liste birkaç dakikada bir yenilenir.</p>
       {state.error && <ErrorState text={state.error.message} onRetry={state.reload} />}
       {state.loading && <div className="skeleton" style={{ height: 420 }} />}
-      {state.data && !items.length && <EmptyState icon="🏆" title="Liste henüz boş" text="Herkese açık bir ağaç kur ve bağlantını paylaş; ilk süsle birlikte listede yerini al." action={<Link to="/register" className="btn btn--gold">Ağacını kur</Link>} />}
+      {state.data && !items.length && <EmptyState icon="🏆" title="Liste henüz boş" text="Herkese açık bir ağaç kur ve bağlantını paylaş; ilk süsle birlikte listede yerini al." action={open ? <Link to={session?.user ? '/trees/new' : '/register'} className="btn btn--gold">Ağacını kur</Link> : undefined} />}
       {items.length > 0 && (
         <>
           <div className="podium">{items.slice(0, 3).map((t, i) => <TreeCard key={t.id} tree={t} rank={i + 1} to={`/t/${t.slug}`} />)}</div>

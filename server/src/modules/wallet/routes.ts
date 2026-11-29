@@ -52,7 +52,7 @@ export function registerWalletRoutes(router: RouterLike, deps: Deps) {
     const { itemId } = parse(walletUnlockSchema, req.body);
     const item = catalogItem(itemId);
     if (!item || item.access !== 'snowflakes' || !item.sku || !item.snowflakeCost) throw fail.badRequest('NOT_EARNABLE', 'Bu öğe kar tanesiyle açılmıyor.');
-    const access = await getAccess(db, user._id, clock.now());
+    const access = await getAccess(deps, user._id, clock.now());
     if (access.deluxe || access.items.includes(item.sku)) throw fail.conflict('ALREADY_OWNED', 'Bu öğe zaten sende.');
     const result = await spend(deps, user._id, item.snowflakeCost, `unlock:${item.id}`);
     if (result === 'duplicate') throw fail.conflict('ALREADY_OWNED', 'Bu öğe zaten sende.');

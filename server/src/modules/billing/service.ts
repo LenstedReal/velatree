@@ -1,17 +1,37 @@
 // Yetkiler (entitlements): Premium Deluxe aboneliği her şeyi açar; tekil premium
 // ürünler yalnızca kendilerini açar. Tek doğruluk kaynağı Dodo webhook'larıdır.
 import type { Deps } from '../../deps.ts';
-import type { Database } from '../../db/types.ts';
 import type { EntitlementDoc, UserDoc } from '../../db/models.ts';
 import { catalogBySku, type CatalogItem } from '../../../../shared/catalog.ts';
 import { normalizeEmail } from '../../../../shared/schemas.ts';
 import type { Access } from '../../../../shared/types.ts';
 
+/** Ödeme bu kullanıcıya açık mı? Üretimde test anahtarıyla çalışırken yalnızca yöneticiler ve
+ *  BILLING_TEST_EMAILS'teki hesaplar ödeme sayfasını açabilir (test kartıyla bedava Premium alınamasın). */
+export function billingOpenFor(deps: Pick<Deps, 'config'>, user: UserDoc | null): boolean {
+  const b = deps.config.billing;
+  if (!b.enabled) return false;
+  if (!b.testersOnly) return true;
+  return Boolean(user && (user.role === 'admin' || b.testers.includes(user.email.toLowerCase())));
+}
+
 export const EMPTY_ACCESS: Access = Object.freeze({ deluxe: false, deluxeUntil: null, items: [] as string[] }) as Access;
 export const DELUXE_SKUS = ['deluxe_monthly', 'deluxe_season'] as const;
 
-export async function getAccess(db: Database, userId: string, now: number): Promise<Access> {
-  const list = await db.entitlements.find({ userId, status: 'active' }, { limit: 500 });
+/** Dodo'nun test ve canlı ortamları ayrı dünyalardır: test kartıyla alınan Premium canlıya taşınmaz (ya da tersi).
+ *  Eski kayıtlarda ortam yazmaz; canlı mod o güne dek hiç açılmadığı için test_mode sayılır. */
+export function inCurrentMode(deps: Pick<Deps, 'config'>, e: Pick<EntitlementDoc, 'source' | 'mode'>): boolean {
+  return e.source !== 'dodo' || (e.mode ?? 'test_mode') === deps.config.billing.environment;
+}
+
+/** Müşteri portalı için kimlik; başka ortamdan kalma kimlik Dodo'da bulunamayacağından yok sayılır. */
+export function customerIdFor(deps: Pick<Deps, 'config'>, user: UserDoc): string | undefined {
+  const b = user.billing;
+  return b?.dodoCustomerId && (b.dodoMode ?? 'test_mode') === deps.config.billing.environment ? b.dodoCustomerId : undefined;
+}
+
+export async function getAccess(deps: Pick<Deps, 'db' | 'config'>, userId: string, now: number): Promise<Access> {
+  const list = (await deps.db.entitlements.find({ userId, status: 'active' }, { limit: 500 })).filter((e) => inCurrentMode(deps, e));
   let deluxe = false;
   let until: Date | null = null;
   const items: string[] = [];
@@ -54,6 +74,7 @@ async function upsertEntitlement(deps: Deps, user: UserDoc, sku: string, patch: 
     revokedReason: null,
     createdAt: existing?.createdAt ?? now,
     ...existing,
+    mode: deps.config.billing.environment, // webhook imzası bu ortamın anahtarıyla doğrulandı
     ...patch,
     updatedAt: now,
   };
@@ -81,10 +102,15 @@ const asDate = (v: unknown): Date | null => {
 // Webhook olayını işler; dönen dize günlükte ve billing_events kaydında saklanır.
 export async function handleBillingEvent(deps: Deps, type: string, data: Json): Promise<string> {
   const { db } = deps;
+  // Aynı Dodo hesabındaki başka projelerin (ör. eski ürünler) olayları burada hiçbir şey açmaz.
+  // Bizim ödeme sayfalarımız her zaman app: 'velatree' gönderir; etiketsiz olaylar ürün eşlemesiyle süzülür.
+  const app = data?.metadata?.app;
+  if (typeof app === 'string' && app !== 'velatree') return 'other_app_ignored';
   const user = await resolveUser(deps, data);
   const customerId = data?.customer?.customer_id;
-  if (user && typeof customerId === 'string' && user.billing?.dodoCustomerId !== customerId) {
-    await db.users.updateOne({ _id: user._id }, { $set: { 'billing.dodoCustomerId': customerId } });
+  const mode = deps.config.billing.environment;
+  if (user && typeof customerId === 'string' && (user.billing?.dodoCustomerId !== customerId || user.billing?.dodoMode !== mode)) {
+    await db.users.updateOne({ _id: user._id }, { $set: { 'billing.dodoCustomerId': customerId, 'billing.dodoMode': mode } });
   }
 
   switch (type) {
@@ -105,7 +131,13 @@ export async function handleBillingEvent(deps: Deps, type: string, data: Json): 
     case 'refund.succeeded': {
       const paymentId = String(data.payment_id ?? '');
       if (!paymentId) return 'missing_payment_id';
-      const n = await db.entitlements.updateMany({ paymentId, status: 'active' }, { $set: { status: 'revoked', revokedReason: 'refund', updatedAt: deps.clock.date() } });
+      const at = deps.clock.date();
+      let n = await db.entitlements.updateMany({ paymentId, status: 'active' }, { $set: { status: 'revoked', revokedReason: 'refund', updatedAt: at } });
+      // Abonelik ödemesi iade edildiyse Deluxe de biter; yoksa iade alan kişi dönem sonuna dek Premium'da kalırdı.
+      const subscriptionId = typeof data.subscription_id === 'string' && data.subscription_id
+        ? data.subscription_id
+        : (await db.billingEvents.findOne({ paymentId, type: 'payment.succeeded' }))?.subscriptionId;
+      if (subscriptionId) n += await db.entitlements.updateMany({ subscriptionId, status: 'active' }, { $set: { status: 'revoked', renewing: false, revokedReason: 'refund', updatedAt: at } });
       return `revoked:${n}`;
     }
     case 'subscription.active':

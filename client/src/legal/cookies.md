@@ -4,8 +4,14 @@
 
 ## Zorunlu çerezler
 - **vgt_sid** (production'da __Host-vgt_sid) — oturumunu tanır. HttpOnly, Secure ve SameSite=Lax özelliklidir; JavaScript ile okunamaz. Süresi en fazla 30 gündür; 7 gün hareketsizlikte sunucu tarafında geçersiz olur.
+- **vgt_gate** — siteye girişteki kısa güvenlik kontrolünü (Cloudflare Turnstile) 12 saat hatırlar; yalnızca sitenin kendi API isteklerinde gönderilir. HttpOnly ve Secure özelliklidir.
+- **vgt_g** — Google ile girişte, Google'a gidip dönerken isteğin sana ait olduğunu doğrulayan 10 dakikalık geçici çerez.
 - **vgt.consent** (tarayıcı depolaması) — çerez tercihini hatırlar.
 - **vgt.quality** (tarayıcı depolaması) — 3D görüntü kalitesi tercihini (otomatik/yüksek/orta/düşük) hatırlar; yalnızca sen seçersen yazılır.
+- **vgt.push-ask** (tarayıcı depolaması) — bildirim önerisini kapattığını hatırlar.
+- **vgt.after-verify** (tarayıcı depolaması) — kayıttan sonra e-postanı doğrulayınca geldiğin ağaca dönebilmen için; doğrulamada silinir.
+
+Tarayıcı bildirimlerini açarsan, bildirimleri gösterebilmek için tarayıcına sitenin küçük bir hizmet çalışanı (service worker) kaydedilir. Çerez değildir ve veri toplamaz.
 
 Zorunlu çerezler olmadan giriş yapılamaz; bu nedenle rızaya tabi değildir.
 

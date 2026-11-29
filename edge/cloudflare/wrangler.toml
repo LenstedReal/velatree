@@ -12,5 +12,6 @@ ALLOWED_ORIGIN = "https://velatree.lenstedreal.xyz"
 SITE_ORIGIN = "https://velatree.lenstedreal.xyz"
 
 [triggers]
-# UTC: 31 Aralık 20:50 ısıtma, 21:00 / 21:10 / 1 Ocak 06:00 mektup bildirimi (tekrar güvenli)
-crons = ["50 20 31 12 *", "0 21 31 12 *", "10 21 31 12 *", "0 6 1 1 *"]
+# UTC: 31 Aralık 20:50 ısıtma, 21:00 / 21:10 ve 1–7 Ocak 06:00 mektup bildirimi (tekrar güvenli; yalnızca
+# gönderilemeyen e-postalar yeniden denenir — ücretsiz e-posta planının günlük kotası dolarsa kalanlar ertesi gün gider)
+crons = ["50 20 31 12 *", "0 21 31 12 *", "10 21 31 12 *", "0 6 1-7 1 *"]

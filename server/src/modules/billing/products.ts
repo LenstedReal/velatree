@@ -2,6 +2,7 @@
 // okur, eksikleri oluşturur ve eşlemeyi bellekte tutar. Böylece kurulumda betik çalıştırıp JSON kopyalamak gerekmez.
 // Aynı adlı ürün varsa yeniden kullanılır (tekrar güvenli). Ödeme bildirimleri ürün eşlemesi olmasa da
 // ödeme kaydındaki "sku" bilgisinden çalışır; eşleme yalnızca yeni ödeme sayfası açmak için gerekir.
+import { readFile } from 'node:fs/promises';
 import type { Deps } from '../../deps.ts';
 import { dodoProductSpecs } from '../../../../shared/dodo-products.ts';
 
@@ -42,7 +43,7 @@ async function syncProducts(deps: Deps) {
     if (!res.ok) throw new Error(`dodo ${method} ${path} → ${res.status} ${text.slice(0, 200)}`);
     return text ? JSON.parse(text) : null;
   };
-  const existing: Array<{ product_id: string; name: string; is_archived?: boolean }> = [];
+  const existing: Array<{ product_id: string; name: string; is_archived?: boolean; image?: string | null }> = [];
   for (let page = 0; page < 20; page++) {
     const r = await call('GET', `/products?page_size=100&page_number=${page}`);
     const items = (r?.items ?? []) as typeof existing;
@@ -50,18 +51,50 @@ async function syncProducts(deps: Deps) {
     if (items.length < 100) break;
   }
   const map: Record<string, string> = {};
+  const needImage: Array<{ id: string; sku: string }> = [];
   let created = 0;
   for (const spec of dodoProductSpecs()) {
     const found = existing.find((p) => p.name === spec.name && !p.is_archived);
     if (found) {
       map[spec.sku] = found.product_id;
+      if (!found.image) needImage.push({ id: found.product_id, sku: spec.sku });
       continue;
     }
     const { sku, ...body } = spec;
     const made = await call('POST', '/products', body);
     map[sku] = String(made.product_id);
+    needImage.push({ id: map[sku], sku });
     created++;
   }
   Object.assign(b.products, map);
   deps.log.info('dodo_products_ready', { count: Object.keys(map).length, created, environment: b.environment });
+  // Ödeme sayfasında görünen ürün görselleri (en iyi çaba; ödemeyi bekletmez, hata günlüğe yazılır)
+  if (needImage.length) void uploadImages(deps, call, needImage);
+}
+
+type Call = (method: string, path: string, body?: unknown) => Promise<any>;
+
+/** Görseli olmayan ürünlere server/assets/dodo/<sku>.jpg yükler: önce Dodo'dan imzalı S3 adresi alınır,
+ *  görsel 60 saniye içinde o adrese PUT ile gönderilir. */
+export async function uploadImages(deps: Deps, call: Call, list: Array<{ id: string; sku: string }>) {
+  let uploaded = 0;
+  for (const { id, sku } of list) {
+    try {
+      const file = await readFile(new URL(`../../../assets/dodo/${sku}.jpg`, import.meta.url)).catch(() => null);
+      if (!file) continue;
+      const put = async (contentType?: string) => {
+        const target = await call('PUT', `/products/${encodeURIComponent(id)}/images?force_update=true`);
+        if (typeof target?.url !== 'string') throw new Error('presigned_url_missing');
+        return deps.fetch(target.url, { method: 'PUT', body: new Uint8Array(file), headers: contentType ? { 'Content-Type': contentType } : {}, signal: AbortSignal.timeout(30_000) });
+      };
+      let res = await put('image/jpeg');
+      // İmza içerik türünü kapsamıyorsa S3 403 döner: yeni adresle başlıksız bir kez daha dene
+      if (res.status === 403) res = await put();
+      if (!res.ok) throw new Error(`upload ${res.status}`);
+      uploaded++;
+    } catch (err) {
+      deps.log.warn('dodo_product_image_failed', { sku, err: String(err) });
+    }
+  }
+  if (uploaded) deps.log.info('dodo_product_images', { uploaded });
 }

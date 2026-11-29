@@ -38,6 +38,9 @@ export async function deleteUserData(deps: Deps, user: UserDoc) {
   await db.users.deleteOne({ _id: uid });
 }
 
+// Noktalar ve alt çizgiler yok sayılarak karşılaştırılır (v.e.l.a.g.l.o.w da engellenir)
+export const RESERVED_HANDLES = new Set(['velaglow', 'velaglowtree', 'velatree', 'vela', 'lenstedreal', 'piril', 'admin', 'administrator', 'yonetim', 'yonetici', 'destek', 'support', 'help', 'yardim', 'moderator', 'mod', 'sistem', 'system', 'root', 'resmi', 'official']);
+
 export function registerUserRoutes(router: RouterLike, deps: Deps) {
   const { db, clock, limiter } = deps;
 
@@ -50,7 +53,11 @@ export function registerUserRoutes(router: RouterLike, deps: Deps) {
       if (!(AVATARS as readonly string[]).includes(input.avatar)) throw fail.badRequest('INVALID_AVATAR', 'Geçersiz avatar.');
       set.avatar = input.avatar;
     }
-    if (input.handle && input.handle !== user.handle) set.handle = input.handle;
+    if (input.handle && input.handle !== user.handle) {
+      // Marka ve sistem adları taklit edilmesin: yalnızca yönetici hesabı alabilir
+      if (RESERVED_HANDLES.has(input.handle.replace(/[._]/g, '')) && user.role !== 'admin') throw fail.conflict('HANDLE_RESERVED', 'Bu kullanıcı adı kullanılamaz; başka bir ad seç.');
+      set.handle = input.handle;
+    }
     if (input.settings?.emailNotifications !== undefined) set['settings.emailNotifications'] = input.settings.emailNotifications;
     if (input.settings?.locale) set['settings.locale'] = input.settings.locale;
     try {

@@ -15,7 +15,7 @@
 - **Kimliğe bürünme:** başka biriymiş gibi davranmak.
 
 ## Ağaç sahipleri için araçlar
-Ağaç sahibi; herhangi bir mesajı **geçici olarak gizleyebilir**, **kalıcı olarak silebilir**, **raporlayabilir** ve göndereni **engelleyebilir**. Engellenen kişi o sahibin ağaçlarına yeniden mesaj bırakamaz. Mesajları tamamen kapatmak veya misafirlerin mesaj bırakmasını engellemek de mümkündür.
+Ağaç sahibi; herhangi bir mesajı **geçici olarak gizleyebilir**, **kalıcı olarak silebilir**, **raporlayabilir** ve göndereni **engelleyebilir**. Engellenen kişi o sahibin ağaçlarına yeniden mesaj bırakamaz. Ağacını mesajlara tamamen kapatmak da mümkündür. Mesaj bırakmak için herkesin kendi hesabıyla giriş yapması gerekir; bu yüzden her mesajın kimden geldiği bellidir.
 
 ## Bildirimler ve yaptırımlar
 Raporlanan içerikleri inceler, kurallara aykırı olanları kaldırırız. Ağır veya tekrarlanan ihlallerde hesap askıya alınabilir ya da kapatılabilir. Hukuka aykırı içerikler yasal yükümlülüklerimiz çerçevesinde yetkili makamlara bildirilir.

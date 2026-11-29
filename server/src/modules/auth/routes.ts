@@ -11,7 +11,7 @@ import { AVATARS, DELUXE_TREE_LIMIT, FREE_TREE_LIMIT } from '../../../../shared/
 import type { SessionPayload } from '../../../../shared/types.ts';
 import { cookieOptions, createSession, csrfIfSession, currentSeason, destroyCurrentSession, mustUser, requireUser } from './guards.ts';
 import { toPublicUser, toSeasonInfo } from '../present.ts';
-import { EMPTY_ACCESS, getAccess } from '../billing/service.ts';
+import { EMPTY_ACCESS, billingOpenFor, getAccess } from '../billing/service.ts';
 import * as mails from '../../mail/templates.ts';
 import type { MailMessage } from '../../mail/mailer.ts';
 
@@ -52,7 +52,7 @@ export async function sendVerification(deps: Deps, user: UserDoc) {
 export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPayload> {
   const { user, session } = req.vg;
   const now = deps.clock.now();
-  const access = user ? await getAccess(deps.db, user._id, now) : EMPTY_ACCESS;
+  const access = user ? await getAccess(deps, user._id, now) : EMPTY_ACCESS;
   return {
     user: user ? toPublicUser(user) : null,
     csrfToken: session?.csrfToken ?? null,
@@ -60,7 +60,7 @@ export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPaylo
     season: toSeasonInfo(currentSeason(deps, req), deps.config.season.timezone),
     serverTime: now,
     limits: { trees: user ? (access.deluxe ? DELUXE_TREE_LIMIT : FREE_TREE_LIMIT) : 0 },
-    features: { billing: deps.config.billing.enabled, google: deps.config.google.enabled, push: true },
+    features: { billing: billingOpenFor(deps, user), google: deps.config.google.enabled, push: true },
   };
 }
 

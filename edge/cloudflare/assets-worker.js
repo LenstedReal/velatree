@@ -36,16 +36,43 @@ export default {
     const site = env.SITE_ORIGIN || 'https://velatree.lenstedreal.xyz';
     // 31 Aralık 20:50 UTC (23:50 İstanbul): sunucuyu uyandır; 21:00 ve sonrası: bildirim işini tetikle.
     if (event.cron === '50 20 31 12 *') {
-      ctx.waitUntil(fetch(`${site}/api/v1/health/ready`, { headers: { 'User-Agent': 'vela-cron' } }).catch(() => null));
+      ctx.waitUntil(wake(site));
       return;
     }
-    ctx.waitUntil(
-      fetch(`${site}/api/v1/internal/notify-unlock`, { method: 'POST', headers: { Authorization: `Bearer ${env.CRON_SECRET}`, 'Content-Type': 'application/json', Origin: site, 'User-Agent': 'vela-cron' }, body: '{}' })
-        .then((r) => console.log('notify-unlock', r.status))
-        .catch((e) => console.log('notify-unlock hata', String(e))),
-    );
+    ctx.waitUntil(notifyUnlock(site, env.CRON_SECRET));
   },
 };
+
+const UA = { 'User-Agent': 'vela-cron' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Ücretsiz Render sunucusu uyuyorsa ilk istek zaman aşımına uğrayabilir: hazır olana kadar (en çok ~2 dk) yokla.
+export async function wake(site, tries = 12, waitMs = 10_000) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(`${site}/api/v1/health/ready`, { headers: UA, signal: AbortSignal.timeout(20_000) });
+      if (r.ok) return true;
+    } catch { /* uyanıyor */ }
+    await sleep(waitMs);
+  }
+  return false;
+}
+
+// Önce sunucuyu uyandırır, sonra işi tetikler; sunucu hatasında iki kez daha dener (iş idempotent).
+export async function notifyUnlock(site, secret, { waitMs = 30_000, wakeTries = 12, wakeWaitMs = 10_000 } = {}) {
+  await wake(site, wakeTries, wakeWaitMs);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(`${site}/api/v1/internal/notify-unlock`, { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json', Origin: site, ...UA }, body: '{}' });
+      console.log('notify-unlock', r.status, attempt);
+      if (r.status < 500) return r.status;
+    } catch (e) {
+      console.log('notify-unlock hata', String(e), attempt);
+    }
+    if (attempt < 3) await sleep(waitMs * attempt);
+  }
+  return 0;
+}
 
 function cors(env) {
   return { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'https://velatree.lenstedreal.xyz', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };

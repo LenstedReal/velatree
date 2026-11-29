@@ -7,6 +7,7 @@ Verilerini yalnızca gerektiği kadar saklarız. Aşağıdaki süreler sistemde 
 - **Ağaçlar, süsler, hediyeler ve ağacına bırakılan mesajlar** — ağacı veya hesabını silene kadar. Sezon kapanınca (31 Ocak) silinmez; arşiv olarak kalır.
 - **Arkadaşlık kayıtları ve kar tanesi hareketleri** — arkadaşlığı kaldırana veya hesabını silene kadar.
 - **Oturumlar** — en fazla 30 gün; 7 gün hareketsizlikte geçersiz olur.
+- **Tarayıcı bildirim abonelikleri** — bildirimleri kapatana, çıkış yapana ya da cihaza artık ulaşılamayana kadar.
 - **E-posta doğrulama bağlantıları** — 48 saat, tek kullanımlık.
 - **Şifre sıfırlama bağlantıları** — 30 dakika, tek kullanımlık.
 - **Ödeme olay kayıtları (webhook)** — 90 gün.
@@ -16,7 +17,7 @@ Verilerini yalnızca gerektiği kadar saklarız. Aşağıdaki süreler sistemde 
 - **Muhasebe kayıtları** — Dodo Payments, satıcı olarak yasal saklama sürelerine tabidir.
 
 ## Hesabını sildiğinde
-- Hesabın, ağaçların, ağaçlarına bırakılan tüm mesajlar, hediyeler ve süsler, arkadaşlıkların, kar tanesi bakiyen ve hareketlerin, oturumların, yetkilerin ve engelleme listen **kalıcı olarak silinir**.
+- Hesabın, ağaçların, ağaçlarına bırakılan tüm mesajlar, hediyeler ve süsler, arkadaşlıkların, kar tanesi bakiyen ve hareketlerin, oturumların, bildirim aboneliklerin, yetkilerin ve engelleme listen **kalıcı olarak silinir**.
 - Başkalarının ağaçlarına bıraktığın mesajlar alıcının hediyesi olduğu için silinmez; ancak kimliğinden ayrılır ve **"Anonim"** olarak görünür.
 - Yaptığın raporlar kimliğinden ayrılarak saklanır.
 - Yenilenen bir Premium Deluxe aboneliğin varsa, tekrar ücretlendirilmemen için önce aboneliğini iptal etmen istenir.
@@ -28,6 +29,6 @@ Site 1 Şubat – 23 Kasım arasında kapalıdır; bu dönemde de giriş yapıp 
 Ayarlar → **Verilerimi indir** ile hesabın, ağaçların, süs yerleşimlerin, aldığın mesajlar (kilidi açılmış olanların içeriğiyle), gönderdiğin mesajların kayıtları, yetkilerin ve oturumların JSON formatında indirilir. Kilidi henüz açılmamış mesajların içeriği sezon kilidi nedeniyle dosyada yer almaz.
 
 ## Yedekler
-Veritabanı yedekleri sağlayıcının yedekleme döngüsü içinde (en fazla 35 gün) tutulur ve bu süre sonunda kendiliğinden silinir.
+Veritabanı sağlayıcısının yedekleri (varsa) en fazla 35 gün tutulur ve bu sürenin sonunda kendiliğinden silinir.
 
 İletişim: {{KVKK_EMAIL}}

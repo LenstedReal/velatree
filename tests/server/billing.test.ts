@@ -56,6 +56,43 @@ describe('Premium ve Dodo Payments', () => {
     assert.ok(sent?.body.metadata.uid);
   });
 
+  test('test modunda alınan Premium canlı moda taşınmaz; canlı alım çalışır', async () => {
+    const user = await registerVerified(app, 'mod@ornek.com', 'Mod');
+    const me = (await user.get('/api/v1/session')).json.user;
+    const sub = (id: string, cus: string) => ({ type: 'subscription.active', data: { payload_type: 'Subscription', subscription_id: id, product_id: 'pdt_deluxe_m', status: 'active', next_billing_date: '2027-01-10T00:00:00Z', customer: { customer_id: cus, email: 'mod@ornek.com' }, metadata: { uid: me.id, app: 'velatree' } } });
+    assert.equal((await deliver(app.client(), 'msg_mode_t', sub('sub_test', 'cus_test'))).json.outcome, 'deluxe_active');
+    assert.equal((await user.get('/api/v1/billing/entitlements')).json.portalAvailable, true);
+    const billing = app.deps.config.billing as { environment: 'test_mode' | 'live_mode' };
+    billing.environment = 'live_mode';
+    try {
+      const live = (await user.get('/api/v1/billing/entitlements')).json;
+      assert.equal(live.access.deluxe, false, 'test kartıyla alınan Premium canlıda geçersiz');
+      assert.equal(live.items.length, 0);
+      assert.equal(live.portalAvailable, false, 'test müşteri kimliği canlı portalda kullanılmaz');
+      assert.equal((await deliver(app.client(), 'msg_mode_l', sub('sub_live', 'cus_live'))).json.outcome, 'deluxe_active');
+      const after = (await user.get('/api/v1/billing/entitlements')).json;
+      assert.equal(after.access.deluxe, true);
+      assert.equal(after.portalAvailable, true);
+    } finally {
+      billing.environment = 'test_mode';
+    }
+  });
+
+  test('abonelik ödemesi iade edilince Deluxe biter; başka projenin olayları yok sayılır', async () => {
+    const user = await registerVerified(app, 'iade@ornek.com', 'İade');
+    const me = (await user.get('/api/v1/session')).json.user;
+    const customer = { customer_id: 'cus_iade', email: 'iade@ornek.com' };
+    await deliver(app.client(), 'msg_ia_pay', { type: 'payment.succeeded', data: { payload_type: 'Payment', payment_id: 'pay_sub_1', subscription_id: 'sub_iade', customer, metadata: { uid: me.id } } });
+    await deliver(app.client(), 'msg_ia_sub', { type: 'subscription.active', data: { payload_type: 'Subscription', subscription_id: 'sub_iade', product_id: 'pdt_deluxe_m', status: 'active', next_billing_date: '2027-01-10T00:00:00Z', customer, metadata: { uid: me.id } } });
+    assert.equal((await user.get('/api/v1/session')).json.access.deluxe, true);
+    const ref = await deliver(app.client(), 'msg_ia_ref', { type: 'refund.succeeded', data: { payload_type: 'Refund', payment_id: 'pay_sub_1', refund_id: 'ref_sub_1' } });
+    assert.equal(ref.json.outcome, 'revoked:1');
+    assert.equal((await user.get('/api/v1/session')).json.access.deluxe, false, 'iade sonrası dönem sonunu beklemeden kapanır');
+    const other = await deliver(app.client(), 'msg_ia_other', { type: 'payment.succeeded', data: { payload_type: 'Payment', payment_id: 'pay_old', product_cart: [{ product_id: 'pdt_aurora' }], customer, metadata: { uid: me.id, app: 'x69', sku: 'item_orn_bauble_aurora' } } });
+    assert.equal(other.json.outcome, 'other_app_ignored');
+    assert.deepEqual((await user.get('/api/v1/session')).json.access.items, []);
+  });
+
   test('yapılandırılmamış ürün için dürüst 503 döner', async () => {
     const c = await registerVerified(app, 'bekle@ornek.com', 'Bekle');
     const r = await c.post('/api/v1/billing/checkout', { sku: 'deluxe_season', acceptDigitalDelivery: true });
@@ -106,15 +143,19 @@ describe('Premium ve Dodo Payments', () => {
 describe('Dodo ürünleri kendiliğinden eşitlenir (DODO_PRODUCT_MAP girilmeden)', () => {
   test('var olan ürün yeniden kullanılır, eksikler bir kez oluşturulur; Premium düğmesi açılır', async () => {
     const calls: Array<{ method: string; path: string; body: any }> = [];
+    const uploads: Array<{ id: string; type: string; size: number }> = [];
     let n = 0;
     const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
       const u = new URL(String(url));
-      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
       calls.push({ method: init?.method ?? 'GET', path: u.pathname + u.search, body });
       if (u.pathname === '/products' && (init?.method ?? 'GET') === 'GET') {
-        return new Response(JSON.stringify({ items: [{ product_id: 'pdt_var_olan', name: 'Vela Glow Tree · Premium Deluxe', is_archived: false }] }), { status: 200 });
+        return new Response(JSON.stringify({ items: [{ product_id: 'pdt_var_olan', name: 'Vela Glow Tree · Premium Deluxe', is_archived: false, image: 'https://cdn.example/var-olan.jpg' }] }), { status: 200 });
       }
       if (u.pathname === '/products' && init?.method === 'POST') return new Response(JSON.stringify({ product_id: `pdt_yeni_${++n}` }), { status: 200 });
+      const img = /^\/products\/([^/]+)\/images$/.exec(u.pathname);
+      if (img && init?.method === 'PUT') return new Response(JSON.stringify({ url: `https://s3.test.example/yukle/${img[1]}?imza=1`, image_id: null }), { status: 200 });
+      if (u.hostname === 's3.test.example' && init?.method === 'PUT') { uploads.push({ id: u.pathname.split('/').pop() ?? '', type: (init.headers as Record<string, string>)['Content-Type'], size: (init.body as Uint8Array).byteLength }); return new Response(null, { status: 200 }); }
       return new Response('{}', { status: 404 });
     }) as unknown as typeof fetch;
     const app = await startTestApp({ DODO_PAYMENTS_API_KEY: 'test_key_abc', DODO_API_BASE_URL: 'https://test.dodo.example' }, { fetch: fakeFetch });
@@ -124,11 +165,16 @@ describe('Dodo ürünleri kendiliğinden eşitlenir (DODO_PRODUCT_MAP girilmeden
       assert.ok(cat.json.plans.every((p: { available: boolean }) => p.available), 'planlar satın alınabilir');
       const products = app.deps.config.billing.products;
       assert.equal(products.deluxe_monthly, 'pdt_var_olan', 'aynı adlı ürün yeniden kullanılır');
-      const posts = calls.filter((c) => c.method === 'POST');
+      const posts = calls.filter((c) => c.method === 'POST' && c.path === '/products');
       assert.equal(posts.length, Object.keys(products).length - 1);
       assert.ok(posts.every((c) => c.body.name.startsWith('Vela Glow Tree · ')));
+      // Görseli olmayan (yeni) ürünlere görsel yüklenir; görseli olan ürüne dokunulmaz
+      for (let i = 0; i < 100 && uploads.length < posts.length; i++) await new Promise((r) => setTimeout(r, 10));
+      assert.equal(uploads.length, posts.length);
+      assert.ok(uploads.every((u) => u.type === 'image/jpeg' && u.size > 1000));
+      assert.ok(!uploads.some((u) => u.id === 'pdt_var_olan'));
       await app.client().get('/api/v1/catalog');
-      assert.equal(calls.filter((c) => c.method === 'POST').length, posts.length, 'ikinci kez oluşturulmaz');
+      assert.equal(calls.filter((c) => c.method === 'POST' && c.path === '/products').length, posts.length, 'ikinci kez oluşturulmaz');
     } finally {
       await app.close();
     }
@@ -157,6 +203,38 @@ describe('Dodo ürünleri kendiliğinden eşitlenir (DODO_PRODUCT_MAP girilmeden
       app.clock.advance(5 * 60_000 + 1);
       await app.client().get('/api/v1/catalog');
       assert.equal(gets, afterFirst + 1, '5 dk sonra yeniden denenir');
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe('Test anahtarıyla ödeme yalnızca test edenlere açık', () => {
+  test('listede olmayan kullanıcı ödeme sayfası açamaz ve düğmeler kapalı görünür; listedeki açabilir', async () => {
+    const checkouts: string[] = [];
+    const fakeFetch = (async (url: string | URL) => {
+      checkouts.push(new URL(String(url)).pathname);
+      return new Response(JSON.stringify({ session_id: 'cks_t', checkout_url: 'https://test.checkout.dodopayments.com/session/cks_t' }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const app = await startTestApp({
+      DODO_PAYMENTS_API_KEY: 'test_key_abc',
+      DODO_API_BASE_URL: 'https://test.dodo.example',
+      DODO_PRODUCT_MAP: JSON.stringify({ deluxe_monthly: 'pdt_deluxe_m' }),
+      BILLING_TEST_EMAILS: 'Deneyen@Ornek.com, ikinci@ornek.com',
+    }, { fetch: fakeFetch });
+    try {
+      const other = await registerVerified(app, 'baskasi@ornek.com', 'Başkası');
+      assert.equal((await other.get('/api/v1/session')).json.features.billing, false, 'herkese kapalı görünür');
+      const denied = await other.post('/api/v1/billing/checkout', { sku: 'deluxe_monthly', acceptDigitalDelivery: true });
+      assert.equal(denied.status, 503);
+      assert.equal(denied.json.error.code, 'BILLING_NOT_CONFIGURED');
+      assert.equal(checkouts.length, 0, "Dodo'ya istek gitmez");
+
+      const tester = await registerVerified(app, 'deneyen@ornek.com', 'Deneyen');
+      assert.equal((await tester.get('/api/v1/session')).json.features.billing, true);
+      const ok = await tester.post('/api/v1/billing/checkout', { sku: 'deluxe_monthly', acceptDigitalDelivery: true });
+      assert.equal(ok.status, 201);
+      assert.equal(checkouts.length, 1);
     } finally {
       await app.close();
     }

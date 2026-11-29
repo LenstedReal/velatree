@@ -1,5 +1,5 @@
-// Cloudflare Turnstile doğrulaması (sunucu tarafı). Kayıt, giriş, şifre sıfırlama isteği ve misafir
-// mesajlarında kullanılır. TURNSTILE_SECRET_KEY tanımlı değilse (yerel geliştirme, testler) atlanır.
+// Cloudflare Turnstile doğrulaması (sunucu tarafı). Kayıt, giriş ve şifre sıfırlama isteğinde kullanılır
+// (siteye girişteki kontrolü Cloudflare kenarı yapar). TURNSTILE_SECRET_KEY tanımlı değilse (yerel geliştirme, testler) atlanır.
 // Belirteçler tek kullanımlıktır; istemci her denemeden sonra yeni belirteç alır.
 import type { Deps } from '../deps.ts';
 import { fail } from './kit.ts';

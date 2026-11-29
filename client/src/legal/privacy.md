@@ -11,9 +11,11 @@ Yürürlük tarihi: 29 Kasım 2026
 - **Hesap verileri:** e-posta adresi, görünen ad, herkese açık **kullanıcı adı**, seçtiğin avatar, şifrenin tek yönlü özeti (Argon2id; şifrenin kendisini asla saklamayız), e-posta doğrulama durumu, kayıt ve son giriş tarihleri, kabul ettiğin koşulların sürümü.
 - **Ağaç verileri:** ağaç adı, seçilen model, sahne, tepe süsü, gizlilik ayarları, süslerin ve hediyelerin 3D konumları, ziyaret sayısı.
 - **Mesajlar ve hediyeler:** bıraktığın veya aldığın notlar, mektuplar ve hediye kartları. İçerikler veritabanında **AES-256-GCM ile şifrelenmiş** olarak saklanır; sezon kilidi açılana kadar kimseye gösterilmez.
+- **Google ile giriş:** bu yolu seçersen Google'ın bize ilettiği ad, e-posta adresi ve hesabını eşleştirmek için Google hesap kimliğin. Google şifrene erişmeyiz.
+- **Bildirimler:** e-posta bildirim tercihin; tarayıcı bildirimlerini açtığın cihazlar için tarayıcının verdiği bildirim adresi, şifreleme anahtarları ve tarayıcı bilgisi.
 - **Sosyal veriler:** arkadaşlık istekleri ve arkadaş listen.
 - **Kar tanesi hareketleri:** kazanım ve harcama kayıtları (tür, miktar, tarih). Pırıl'ın aşaması ağaçlarına gelen mesaj sayısından hesaplanır; ayrıca saklanmaz.
-- **Cihazında tutulanlar:** çerez tercihin ve 3D görüntü kalitesi tercihin tarayıcının yerel deposunda tutulur; sunucuya gönderilmez. "Hikâye görseli" cihazında oluşturulur, bize yüklenmez.
+- **Cihazında tutulanlar:** çerez tercihin, 3D görüntü kalitesi tercihin, bildirim önerisini kapattığın bilgisi ve doğrulama sonrası dönülecek sayfa tarayıcının yerel deposunda tutulur; sunucuya gönderilmez. "Hikâye görseli" cihazında oluşturulur, bize yüklenmez.
 - **Oturum ve güvenlik verileri:** oturum çerezinin özeti, tarayıcı bilgisi, IP adresinin kısaltılmış hali (son bölümü sıfırlanmış), hız sınırlama ve kötüye kullanım önleme için IP adresinden türetilen tek yönlü bir parmak izi.
 - **Ödeme verileri:** satın aldığın ürün, abonelik durumu ve Dodo Payments müşteri kimliği. Kart bilgilerin **Dodo Payments** tarafından işlenir ve bize ulaşmaz.
 - **Raporlar ve engellemeler:** yaptığın bildirimler ve engellediğin gönderenler.
@@ -23,16 +25,18 @@ Yürürlük tarihi: 29 Kasım 2026
 - Güvenlik, kötüye kullanımın ve spam'in önlenmesi — meşru menfaat.
 - Ödemeleri ve Premium erişimini yönetmek — sözleşmenin ifası ve yasal yükümlülük.
 - Hesapla ilgili zorunlu e-postalar (doğrulama, şifre sıfırlama, güvenlik bildirimi) — sözleşmenin ifası.
+- Tarayıcı ve e-posta bildirimleri (ağacına mesaj gelmesi, 1 Ocak'ta mühürlerin açılması) — senin isteğinle; Ayarlar'dan dilediğin an kapatabilirsin.
 - Reklam gösterimi (Google AdSense) — yalnızca **açık rızan** ile.
 
 ## 4. Kimlerle paylaşıyoruz (hizmet sağlayıcılar)
-- **Cloudflare** — alan adı, güvenlik, içerik dağıtımı ve (etkinse) misafir mesajlarında bot doğrulaması (Turnstile).
+- **Cloudflare** — alan adı, güvenlik, içerik dağıtımı ve siteye girişte bot doğrulaması (Turnstile).
 - **Render** — uygulama sunucusu.
 - **MongoDB Atlas** — veritabanı.
-- **Oracle Cloud Object Storage** — 3D modeller ve görseller (kişisel veri içermez).
-- **E-posta sağlayıcısı (SMTP)** — hesap e-postalarının gönderimi.
+- **Oracle Cloud Object Storage** — kullanılıyorsa 3D modeller ve görseller (kişisel veri içermez).
+- **Resend** — hesap ve bildirim e-postalarının gönderimi.
 - **Dodo Payments** — ödeme işlemleri (Merchant of Record).
-- **Google (AdSense, Google Fonts)** — reklam (rıza ile) ve yazı tipleri.
+- **Google** — Google ile giriş (yalnızca bu yolu seçersen), yazı tipleri (Google Fonts) ve rızanla reklam (AdSense).
+- **Tarayıcı bildirim servisleri** (Google, Mozilla, Apple, Microsoft) — tarayıcı bildirimlerinin cihazına iletilmesi; bildirimin içeriği bu servislere şifreli gider.
 
 Bu sağlayıcıların bir kısmı yurt dışındadır; aktarımlar KVKK ve GDPR'daki aktarım kurallarına uygun güvencelerle yapılır. Verilerini satmayız.
 
@@ -43,7 +47,7 @@ Kullanıcı adın, görünen adın ve avatarın profil sayfanda görünür. "Her
 Bir mektubun içeriğini, kilit açılana kadar ağaç sahibi dahil hiç kimse — biz de dahil, olağan işletim sürecinde — görüntüleyemez. Kilit, cihazının saatine değil sunucunun saatine bağlıdır. Kilit açıldıktan sonra içeriği yalnızca ağacın sahibi görür.
 
 ## 6. Saklama süreleri
-Ayrıntılar [Veri Saklama ve Silme](/legal/retention) sayfasındadır. Özetle: hesap verileri hesabın silinene kadar, oturumlar en fazla 30 gün, doğrulama bağlantıları 48 saat, şifre sıfırlama bağlantıları 30 dakika, ödeme olay kayıtları 90 gün saklanır.
+Ayrıntılar [Veri Saklama ve Silme](/legal/retention) sayfasındadır. Özetle: hesap verileri hesabın silinene kadar, oturumlar en fazla 30 gün, doğrulama bağlantıları 48 saat, şifre sıfırlama bağlantıları 30 dakika, ödeme olay kayıtları 90 gün saklanır; tarayıcı bildirim abonelikleri bildirimleri kapatınca, çıkış yapınca ya da cihaza artık ulaşılamayınca silinir.
 
 ## 7. Hakların
 Verilerine erişme, düzeltme, silme, işlemeye itiraz etme, verilerini taşınabilir biçimde alma ve rızanı geri çekme hakkına sahipsin. Verilerini Ayarlar → **Verilerimi indir** ile JSON olarak alabilir, **Hesabımı sil** ile silebilirsin. Diğer talepler için: {{KVKK_EMAIL}}.

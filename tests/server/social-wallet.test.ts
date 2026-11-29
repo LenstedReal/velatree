@@ -135,3 +135,24 @@ describe(`Arkadaşlar, hediyeler, cüzdan ve Pırıl (${EXPRESS_KIND})`, () => {
     assert.equal(r.status, 200);
   });
 });
+
+describe('Ayrılmış kullanıcı adları', () => {
+  test('marka ve sistem adları alınamaz (noktalı yazımı da); yönetici alabilir', async () => {
+    const app = await startTestApp();
+    try {
+      const u = await registerVerified(app, 'taklit@ornek.com', 'Taklitçi');
+      for (const handle of ['velaglow', 'vela.glow', 'destek', 'admin', 'velatree']) {
+        const r = await u.patch('/api/v1/users/me', { handle });
+        assert.equal(r.status, 409, handle);
+        assert.equal(r.json.error.code, 'HANDLE_RESERVED');
+      }
+      assert.equal((await u.patch('/api/v1/users/me', { handle: 'velaglow.hayrani' })).status, 200, 'benzer ama farklı ad serbest');
+      const admin = await registerVerified(app, 'yonetici@ornek.com', 'Yönetici');
+      const adminUser = await app.deps.db.users.findOne({ email: 'yonetici@ornek.com' });
+      await app.deps.db.users.updateOne({ _id: adminUser!._id }, { $set: { role: 'admin' } });
+      assert.equal((await admin.patch('/api/v1/users/me', { handle: 'velaglow' })).status, 200);
+    } finally {
+      await app.close();
+    }
+  });
+});

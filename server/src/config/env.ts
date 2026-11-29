@@ -19,7 +19,7 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   APP_NAME: z.string().trim().min(1).default('Vela Glow Tree'),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
-  SUPPORT_EMAIL: z.string().email().default('velaglow@gmail.com'),
+  SUPPORT_EMAIL: z.string().email().default('velaglowtree@gmail.com'),
   DB_DRIVER: z.enum(['mongo', 'memory']).optional(),
   MONGO_URI: optional,
   MONGO_DB_NAME: z.string().default('velatree'),
@@ -53,6 +53,8 @@ const schema = z.object({
   DODO_PAYMENTS_ENVIRONMENT: z.enum(['test_mode', 'live_mode']).default('test_mode'),
   DODO_API_BASE_URL: optional,
   DODO_PRODUCT_MAP: optional,
+  // Test modunda ödeme yalnızca bu e-postalara (ve yöneticilere) açıktır: test kartıyla bedava Premium alınamasın
+  BILLING_TEST_EMAILS: optional,
   TURNSTILE_SECRET_KEY: optional,
   VAPID_PRIVATE_KEY: optional, // isteğe bağlı; yoksa bildirim anahtarı SESSION_SECRET'tan türetilir
   GOOGLE_CLIENT_ID: optional,
@@ -77,7 +79,7 @@ export interface AppConfig {
   assetsBaseUrl: string;
   season: { rules: SeasonRules; timezone: string };
   internal: { cronSecret?: string };
-  billing: { enabled: boolean; apiKey?: string; webhookKey?: string; environment: 'test_mode' | 'live_mode'; apiBaseUrl: string; products: Record<string, string> };
+  billing: { enabled: boolean; apiKey?: string; webhookKey?: string; environment: 'test_mode' | 'live_mode'; apiBaseUrl: string; products: Record<string, string>; testers: string[]; testersOnly: boolean };
   turnstile: { secret?: string };
   google: { enabled: boolean; clientId?: string; clientSecret?: string };
   push: { secret: string; subject: string };
@@ -182,6 +184,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       environment: env.DODO_PAYMENTS_ENVIRONMENT,
       apiBaseUrl: (env.DODO_API_BASE_URL ?? (env.DODO_PAYMENTS_ENVIRONMENT === 'live_mode' ? 'https://live.dodopayments.com' : 'https://test.dodopayments.com')).replace(/\/+$/, ''),
       products,
+      // Üretimde test anahtarıyla çalışırken (ya da BILLING_TEST_EMAILS verildiyse) ödeme yalnızca test edenlere açık
+      testers: (env.BILLING_TEST_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+      testersOnly: env.DODO_PAYMENTS_ENVIRONMENT !== 'live_mode' && (isProd || env.BILLING_TEST_EMAILS !== undefined),
     },
     turnstile: { secret: env.TURNSTILE_SECRET_KEY },
     google: { enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },

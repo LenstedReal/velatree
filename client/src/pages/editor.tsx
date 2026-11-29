@@ -67,6 +67,8 @@ function EditorInner({ slug }: { slug: string }) {
     setPast([]); setFuture([]);
   }, [data.data, slug]);
 
+  const retries = useRef(0);
+  const persistRef = useRef<() => Promise<void>>(async () => {});
   const persist = useCallback(async () => {
     if (!tree) return;
     setSave('saving');
@@ -74,11 +76,22 @@ function EditorInner({ slug }: { slug: string }) {
       const r = await api<{ revision: number }>('PUT', `/trees/${tree.id}/layout`, { expectedRevision: revRef.current, items: itemsRef.current });
       setRevision(r.revision);
       setSave('saved');
+      retries.current = 0;
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'REVISION_CONFLICT') { setSave('conflict'); toast('error', 'Ağaç başka bir sekmede değişti. En güncel hali yükleniyor…'); data.reload(); }
-      else { setSave('error'); toast('error', errorText(e)); }
+      if (e instanceof ApiError && e.code === 'REVISION_CONFLICT') { setSave('conflict'); toast('error', 'Ağaç başka bir sekmede değişti. En güncel hali yükleniyor…'); data.reload(); return; }
+      setSave('error');
+      // Bağlantı ya da sunucu kaynaklı hatada kendiliğinden yeniden dene (3 kez, artan aralıkla); uyarı yalnızca
+      // ilk hatada çıkar. Doğrulama gibi kalıcı (4xx) hatalarda boşuna denenmez; "Tekrar kaydet" düğmesi kalır.
+      const transient = !(e instanceof ApiError) || e.status === 0 || e.status === 429 || e.status >= 500;
+      if (retries.current === 0) toast('error', errorText(e));
+      if (transient && retries.current < 3) {
+        retries.current += 1;
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => void persistRef.current(), 3000 * retries.current);
+      }
     }
   }, [tree, toast, data]);
+  persistRef.current = persist;
 
   const commit = useCallback((next: LayoutItem[]) => {
     setPast((p) => [...p.slice(-60), itemsRef.current]);
@@ -184,11 +197,11 @@ function EditorInner({ slug }: { slug: string }) {
         >
           <div className="editor__top">
             <Link to={`/t/${slug}`} className="btn btn--secondary btn--sm">← Ağaca dön</Link>
-            <div className="editor__save glass" data-state={save} role="status">{{ saved: 'Kaydedildi ✓', dirty: 'Değişiklikler var…', saving: 'Kaydediliyor…', error: 'Kaydedilemedi — tekrar denenecek', conflict: 'Çakışma — yenilendi' }[save]}</div>
+            <div className="editor__save glass" data-state={save} role="status">{{ saved: 'Kaydedildi ✓', dirty: 'Değişiklikler var…', saving: 'Kaydediliyor…', error: 'Kaydedilemedi', conflict: 'Çakışma — yenilendi' }[save]}</div>
             <div className="row">
               <button className="btn btn--ghost btn--sm" onClick={undo} disabled={!past.length} aria-label="Geri al" title="Geri al (Ctrl+Z)">↶</button>
               <button className="btn btn--ghost btn--sm" onClick={redo} disabled={!future.length} aria-label="Yinele" title="Yinele (Ctrl+Shift+Z)">↷</button>
-              {save === 'error' && <button className="btn btn--secondary btn--sm" onClick={() => void persist()}>Tekrar kaydet</button>}
+              {save === 'error' && <button className="btn btn--secondary btn--sm" onClick={() => { retries.current = 0; void persist(); }}>Tekrar kaydet</button>}
             </div>
           </div>
           {brush && (

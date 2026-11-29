@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createDecipheriv, createECDH, createHmac, createPublicKey, randomBytes, verify } from 'node:crypto';
 import { encryptPayload, isPushEndpoint, vapidAuthorization, vapidKeys } from '../../server/src/push/webpush.ts';
 import { BASE_TREE, registerVerified, startTestApp, type TestApp } from './helpers.ts';
+import { MailSendError } from '../../server/src/mail/mailer.ts';
 
 const hmac = (k: Buffer, d: Buffer) => createHmac('sha256', k).update(d).digest();
 
@@ -54,15 +55,15 @@ describe('Web Push şifreleme ve imza', () => {
   });
 
   test('VAPID imzası açık anahtarla doğrulanır; anahtar kararlı türetilir', () => {
-    const keys = vapidKeys('oturum-sirri', 'mailto:velaglow@gmail.com');
-    assert.equal(vapidKeys('oturum-sirri', 'mailto:velaglow@gmail.com').publicKey, keys.publicKey);
+    const keys = vapidKeys('oturum-sirri', 'mailto:velaglowtree@gmail.com');
+    assert.equal(vapidKeys('oturum-sirri', 'mailto:velaglowtree@gmail.com').publicKey, keys.publicKey);
     assert.notEqual(vapidKeys('baska-sir', 'mailto:x@y.z').publicKey, keys.publicKey);
     const header = vapidAuthorization(keys, 'https://fcm.googleapis.com/fcm/send/abc', Date.parse('2026-12-10T12:00:00Z'));
     const m = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(header);
     assert.ok(m);
     const claims = JSON.parse(Buffer.from(m[2], 'base64url').toString());
     assert.equal(claims.aud, 'https://fcm.googleapis.com');
-    assert.equal(claims.sub, 'mailto:velaglow@gmail.com');
+    assert.equal(claims.sub, 'mailto:velaglowtree@gmail.com');
     assert.equal(claims.exp, Date.parse('2026-12-10T12:00:00Z') / 1000 + 12 * 3600);
     const pub = Buffer.from(m[4], 'base64url');
     const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') }, format: 'jwk' });
@@ -144,5 +145,42 @@ describe('Bildirim abonelikleri ve tetikleyiciler', () => {
     await c.post('/api/v1/push/subscribe', { endpoint: 'https://web.push.apple.com/yeni', keys: k.json });
     assert.equal((await c.post('/api/v1/push/unsubscribe', { endpoint: 'https://web.push.apple.com/yeni' })).status, 200);
     assert.equal(await app.deps.db.pushSubscriptions.count({ endpoint: 'https://web.push.apple.com/yeni' }), 0);
+  });
+});
+
+describe('1 Ocak: e-posta kotası dolsa da bildirim bir kez gider', () => {
+  test('kota dolunca bildirim yine gider; e-posta sonraki çalıştırmada gider, bildirim tekrarlanmaz', async () => {
+    const sent: string[] = [];
+    const f = (async (url: string | URL) => { sent.push(String(url)); return new Response(null, { status: 201 }); }) as unknown as typeof fetch;
+    const app = await startTestApp({}, { fetch: f });
+    try {
+      app.clock.set(Date.parse('2026-12-11T12:00:00+03:00'));
+      const owner = await registerVerified(app, 'kota@ornek.com', 'Kota');
+      const k = browserKeys();
+      assert.equal((await owner.post('/api/v1/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/kota', keys: k.json })).status, 200);
+      const t = await owner.post('/api/v1/trees', { ...BASE_TREE, title: 'Kota Ağacı', privacy: 'unlisted' });
+      const friend = await registerVerified(app, 'kota-dost@ornek.com', 'Dost');
+      assert.equal((await friend.post(`/api/v1/trees/${t.json.tree.slug}/messages`, { kind: 'letter', content: 'Merhaba', ornament: { catalogId: 'orn_star_mini' } })).status, 201);
+      await new Promise((r) => setTimeout(r, 60)); // "ağacına mektup geldi" bildirimi
+      app.clock.set(Date.parse('2027-01-01T00:00:05+03:00'));
+      const hit = () => app.client().req('POST', '/api/v1/internal/notify-unlock', undefined, { Authorization: 'Bearer cron-test-secret-123456' });
+      const before = sent.length;
+      const realSend = app.deps.mailer.send;
+      app.deps.mailer.send = async () => { throw new MailSendError('E-posta kotası doldu', 429, true); };
+      const first = await hit();
+      app.deps.mailer.send = realSend;
+      assert.equal(first.status, 200);
+      assert.equal(first.json.pending, 1, 'e-posta sonraya kaldı');
+      for (let i = 0; i < 100 && sent.length < before + 1; i++) await new Promise((r) => setTimeout(r, 10));
+      assert.equal(sent.length, before + 1, 'kota dolu olsa da "mektupların açıldı" bildirimi gitti');
+      const second = await hit();
+      assert.equal(second.json.processed, 1, 'e-posta ikinci çalıştırmada gitti');
+      assert.equal(second.json.pending, undefined);
+      await new Promise((r) => setTimeout(r, 60));
+      assert.equal(sent.length, before + 1, 'bildirim ikinci kez gönderilmedi');
+      assert.equal((await hit()).json.already, true);
+    } finally {
+      await app.close();
+    }
   });
 });

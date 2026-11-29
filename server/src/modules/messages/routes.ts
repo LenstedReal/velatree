@@ -1,4 +1,4 @@
-// Notlar, mektuplar ve hediyeler. Misafir ya da üye bırakabilir; içerik AES-256-GCM ile
+// Notlar, mektuplar ve hediyeler. Yalnızca giriş yapmış ve e-postası doğrulanmış üyeler bırakır; içerik AES-256-GCM ile
 // mühürlenir ve sezon kilidi (1 Ocak 00:00 İstanbul) açılana kadar HİÇBİR yanıtta yer almaz.
 // Saat yalnızca sunucudan okunur; tarayıcı saatini değiştirmek hiçbir şeyi açmaz.
 import { createHash } from 'node:crypto';
@@ -62,7 +62,7 @@ export function registerMessageRoutes(router: RouterLike, deps: Deps) {
     if (await db.blocks.findOne({ ownerId: tree.ownerId, targetKey: { $in: keys } })) throw fail.forbidden('BLOCKED', 'Bu ağaca mesaj bırakamazsın.');
     if (tree.stats.messages >= MAX_MESSAGES_PER_TREE) throw fail.conflict('TREE_FULL', 'Bu ağaç bu sezon için doldu.');
 
-    const access = await getAccess(db, viewer._id, now);
+    const access = await getAccess(deps, viewer._id, now);
     const isGift = input.kind === 'gift';
     const item = isGift ? assertCatalog(input.giftId ?? '', ['gift'], access) : assertCatalog(input.ornament.catalogId, ['ornament'], access);
     const messageId = newId();

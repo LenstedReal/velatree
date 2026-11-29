@@ -14,7 +14,7 @@ const env = process.env;
 const pub = {
   APP_NAME: env.PUBLIC_APP_NAME || 'Vela Glow Tree',
   APP_URL: (env.PUBLIC_APP_URL || 'https://velatree.lenstedreal.xyz').replace(/\/$/, ''),
-  SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'velaglow@gmail.com',
+  SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'velaglowtree@gmail.com',
   ASSETS_BASE_URL: env.PUBLIC_ASSETS_BASE_URL || '/assets',
   ADSENSE_CLIENT: env.PUBLIC_ADSENSE_CLIENT || '',
   ADSENSE_SLOT_FOOTER: env.PUBLIC_ADSENSE_SLOT_FOOTER || '',

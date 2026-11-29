@@ -41,7 +41,7 @@ Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`
    ```
    Aynı gizli anahtarı Render'a da `TURNSTILE_SECRET_KEY` olarak gir (giriş, kayıt ve şifre sıfırlama sunucuda da doğrulanır). Doğrulama kutusu açılış ekranında ve giriş/kayıt/şifre formlarında görünür; Cloudflare çoğu ziyaretçiyi kendiliğinden doğrular ("Başarılı!"), gerekirse tek dokunuş ister. Geçen ziyaretçiye 12 saatlik imzalı çerez verilir (12 saat içinde açılışta tekrar sorulmaz); çerezsiz API istekleri Render'a hiç ulaşmaz.
 5. Render kurulunca `EDGE_SHARED_SECRET` ve `CRON_SECRET`'i GitHub'a aktar (2. adım, 3. madde). Üretimde Render yalnızca kenardan gelen istekleri kabul eder (sağlık yoklaması hariç); böylece Turnstile ve sezon takvimi atlanamaz.
-6. Hepsi isteğe bağlı görünür değerler, GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME` (varsayılan **LenstedReal**), `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL` (varsayılan velaglow@gmail.com). `PUBLIC_LEGAL_ADDRESS` boş bırakılırsa adres sayfalarda hiç görünmez. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
+6. Hepsi isteğe bağlı görünür değerler, GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME` (varsayılan **LenstedReal**), `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL` (varsayılan velaglowtree@gmail.com). `PUBLIC_LEGAL_ADDRESS` boş bırakılırsa adres sayfalarda hiç görünmez. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
 7. Kontrol: `https://velatree.lenstedreal.xyz/api/v1/season` → `"edge":true`. Siteyi aç: açılış ekranı Render'ı uyandırır (Render kurulmadıysa bekler). `https://velatree.lenstedreal.xyz/u/deneme.1234` gibi noktalı yollar da uygulamayı açmalı (tek sayfa uygulaması kipi).
 
 ## 4. Oracle Object Storage + varlık Worker'ı (isteğe bağlı — bkz. [SONRAKI-ADIMLAR.md](SONRAKI-ADIMLAR.md))
@@ -64,11 +64,11 @@ Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`
 7. `gh variable set PUBLIC_ASSETS_BASE_URL --body https://assets.lenstedreal.xyz`, Render'da `ASSETS_BASE_URL` aynı → Deploy'u yeniden çalıştır. (CSP bu kökeni otomatik ekler.)
 
 ## 5. Dodo Payments
-1. Dodo panelinde işletme profilini tamamla (marka: Vela Glow Tree, web sitesi, destek e-postası velaglow@gmail.com). Önce **Test Mode**.
+1. Dodo panelinde işletme profilini tamamla (marka: Vela Glow Tree, web sitesi, destek e-postası velaglowtree@gmail.com). Önce **Test Mode**.
 2. **Developer → API Keys** → test anahtarı → Render'da `DODO_PAYMENTS_API_KEY`. Sunucu açılışta Premium Deluxe planlarını (aylık $4.99, sezon $19.99) ve tekil ürünleri Dodo'da **kendiliğinden oluşturur** (aynı adlılar varsa yeniden kullanır); `DODO_PRODUCT_MAP` girmek gerekmez. (İstersen elle: `DODO_PAYMENTS_API_KEY=… node scripts/dodo-setup.mjs` eşlemeyi yazdırır; girilirse o kullanılır.)
-3. **Developer → Webhooks → Add endpoint** → `https://velatree.lenstedreal.xyz/api/v1/billing/webhooks/dodo` → olaylar: `payment.succeeded`, `refund.succeeded`, `dispute.opened`, `subscription.active`, `subscription.renewed`, `subscription.updated`, `subscription.plan_changed`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `subscription.on_hold`, `subscription.paused` → imzalama anahtarını Render'da `DODO_PAYMENTS_WEBHOOK_KEY` olarak kaydet.
+3. **Developer → Webhooks → Add endpoint** → `https://velatree.lenstedreal.xyz/api/v1/billing/webhooks/dodo` → olaylar: `payment.succeeded`, `refund.succeeded`, `dispute.opened`, `subscription.active`, `subscription.renewed`, `subscription.updated`, `subscription.plan_changed`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `subscription.on_hold`, `subscription.paused` (grupların tamamını seçmek de olur; gerekmeyen olaylar yok sayılır) → imzalama anahtarını Render'da `DODO_PAYMENTS_WEBHOOK_KEY` olarak kaydet. API anahtarı izinleri: **Ödeme Oturumları**, **Ürünler** ve **Müşteriler** için *Yazma*, gerisi *Yok*. Test anahtarıyla çalışırken ödeme sayfası yalnızca `BILLING_TEST_EMAILS`'teki hesaplara (virgülle ayrılmış) ve yöneticilere açılır; diğer herkes "Ödemeler çok yakında" görür. Canlıya geçince bu değişkeni sil. Ürün görsellerini sunucu kendisi yükler; ödeme sayfasındaki işletme adı ve logosunu Dodo'nun tasarım ayarlarından `Vela Glow Tree` ve `client/public/icons/icon-512.png` yap.
 4. Test kartıyla bir Deluxe ve bir tekil ürün al → Ayarlar'da yetkinin göründüğünü doğrula → müşteri portalından iptal et.
-5. Canlıya geçiş: Dodo işletme doğrulaması tamamlanınca canlı anahtar → Render'da `DODO_PAYMENTS_ENVIRONMENT=live_mode` + canlı `DODO_PAYMENTS_API_KEY` + canlı webhook anahtarı (ürünler canlı ortamda da kendiliğinden oluşur).
+5. Canlıya geçiş (Dodo onayından sonra): Dodo'da canlı moda geç → aynı izinlerle canlı API anahtarı + aynı adrese canlı webhook → Render'da canlı `DODO_PAYMENTS_API_KEY` ve `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT=live_mode`, `BILLING_TEST_EMAILS`'i sil. Ürünler ve görselleri canlı ortamda kendiliğinden oluşur. Test modunda alınan Premium ve test müşteri kimlikleri canlıda geçersiz sayılır (kayıtlar silinmez; test moduna dönülürse yeniden görünür). Aynı Dodo hesabındaki başka projelerin ürün ve olayları yok sayılır; eski ürünleri Dodo'da arşivlemek yeterli.
 
 ## 6. E-posta (HTTPS API)
 Render'ın ücretsiz planı SMTP portlarını (25/465/587) kapatır; bu yüzden e-postalar sağlayıcının HTTPS API'siyle gider. Varsayılan **Resend**:
@@ -95,13 +95,13 @@ Kurulum gerekmez (Firebase yok): bildirim anahtarı `SESSION_SECRET`'tan türeti
 
 ## 8. Sezon ve zamanlama
 - Takvim kendiliğinden döner: 24 Kasım açılış → 1 Ocak 00:00 mühür → 31 Ocak kapanış. Kapalı dönemde kenar 503 döndürür, Render 15 dk sonra uyur ve yıl boyu uyur.
-- Worker cron (UTC): 31 Ara 20:50 ısıtma, 21:00 / 21:10 / 1 Oca 06:00 "mektupların açıldı" e-postası (iş idempotent, tekrar güvenli).
+- Worker cron (UTC): 31 Ara 20:50 ısıtma, 21:00 / 21:10 ve 1–7 Ocak 06:00 "mektupların açıldı" bildirimi/e-postası. Her çalıştırma önce uyuyan sunucuyu uyandırır; iş idempotent olduğundan yalnızca gönderilemeyenler yeniden denenir (ücretsiz Resend'in günlük kotası dolsa da kalanlar sonraki günlerde gider).
 - Hazırlık/demo için tek seferlik pencere: Render'da **ve** Cloudflare → Workers → velatree → Settings → Variables'ta `SEASON_OVERRIDE_OPENS_AT/UNLOCK_AT/CLOSES_AT` (üçü birlikte, ISO tarih).
 
 ## 9. Yayın öncesi kontrol listesi
 - [ ] Politika metinlerinde işletmeci adı (LenstedReal) ve e-posta doğru; metinleri bir hukukçuya okutmak önerilir.
 - [ ] `/api/v1/season` kenardan yanıt veriyor; site açılıyor; kayıt + doğrulama e-postası çalışıyor.
-- [ ] Bir ağaç kur, başka bir cihazdan misafir mektubu ve hediye bırak; gelen kutusunda içerik görünmüyor.
+- [ ] Bir ağaç kur, başka bir cihazdan ikinci bir hesapla mektup ve hediye bırak; gelen kutusunda içerik görünmüyor.
 - [ ] `npm run dev -- --season=reveal` ile açılışı yerelde dene (zarf ve hediye animasyonları).
 - [ ] Dodo test satın alması + iptal + webhook günlükleri.
 - [ ] `assets.lenstedreal.xyz` üzerinden modeller geliyor (tarayıcı Ağ sekmesi).

@@ -5,7 +5,7 @@ Yürürlük tarihi: 29 Kasım 2026 · Sürüm 2026-11
 Bu Kullanım Koşulları, {{APP_NAME}} ({{APP_URL}}) web sitesinin ve hizmetinin ("Hizmet") kullanımını düzenler. Hizmeti {{LEGAL_NAME}} ("biz") işletir. Hesap oluşturarak ya da Hizmeti kullanarak bu koşulları kabul etmiş olursun.
 
 ## 1. Hizmetin tanımı
-{{APP_NAME}}, kullanıcıların tarayıcıda 3D sanal bir yılbaşı ağacı oluşturup süslemesini, bağlantısını paylaşmasını ve diğer kişilerin bu ağaca süs, not, mektup ve sanal hediye kutusu bırakmasını sağlayan bir web hizmetidir. Mektup ve hediye kartlarının içeriği, sezon kilidi açılana kadar (1 Ocak 00:00, Europe/Istanbul) kimseye gösterilmez.
+{{APP_NAME}}, kullanıcıların tarayıcıda 3D sanal bir yılbaşı ağacı oluşturup süslemesini, bağlantısını paylaşmasını ve hesabıyla giriş yapan diğer kişilerin bu ağaca süs, not, mektup ve sanal hediye kutusu bırakmasını sağlayan bir web hizmetidir. Mektup ve hediye kartlarının içeriği, sezon kilidi açılana kadar (1 Ocak 00:00, Europe/Istanbul) kimseye gösterilmez.
 
 ## 1a. Sezon takvimi
 Hizmet sezonluktur: her yıl **24 Kasım**'da açılır, **1 Ocak 00:00**'da mühürler açılır ve **31 Ocak**'ta sezon kapanır. Kapalı dönemde ağaç kurma, mesaj bırakma ve satın alma yapılamaz; hesabına giriş yapma, verilerini indirme, hesabını silme ve aboneliğini yönetme her zaman mümkündür. Sezon kapanınca veriler silinmez; ağaçların bir sonraki sezonda arşiv olarak görünür.
@@ -14,6 +14,7 @@ Hizmet sezonluktur: her yıl **24 Kasım**'da açılır, **1 Ocak 00:00**'da mü
 - Hizmeti kullanmak için en az **13 yaşında** olmalısın. Avrupa Ekonomik Alanı'nda yaşıyorsan, ülkendeki dijital rıza yaşı (16'ya kadar) uygulanır.
 - 18 yaşından küçüksen satın alma yapmak için veli veya vasi onayı gerekir.
 - Hesap bilgilerinin doğru olmasından ve şifrenin gizliliğinden sen sorumlusun. Hesabında yetkisiz bir işlem fark edersen hemen {{SUPPORT_EMAIL}} adresine yaz.
+- Google hesabınla da giriş yapabilirsin; aynı e-posta adresiyle açılmış bir hesabın varsa Google girişi o hesaba bağlanır.
 - Bir kişi birden fazla ağaç oluşturabilir; ücretsiz planda ağaç sayısı sınırlıdır.
 
 ## 2a. Kullanıcı adı ve arkadaşlık

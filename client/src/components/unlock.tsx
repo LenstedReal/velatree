@@ -54,7 +54,8 @@ export function UnlockDialog({ item, onClose, onUnlocked }: { item: CatalogItem;
         {item.access === 'purchasable' && (
           <div className="stack" style={{ gap: 10 }}>
             <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>Dijital içeriğin hemen tanımlanmasını onaylıyorum; cayma hakkının <Link to="/legal/refunds">İade Politikası</Link>’ndaki gibi sınırlandığını biliyorum.</span></label>
-            <Button busy={busy === 'buy'} className="btn btn--gold btn--block" disabled={!open} onClick={buy}>Tek seferlik satın al · {formatPrice(item.priceCents ?? 149)}</Button>
+            <Button busy={busy === 'buy'} className="btn btn--gold btn--block" disabled={!open || (Boolean(session) && !session?.features.billing)} onClick={buy}>Tek seferlik satın al · {formatPrice(item.priceCents ?? 149)}</Button>
+            {open && session && !session.features.billing && <p className="field__hint" style={{ margin: 0 }}>Ödemeler çok yakında açılıyor.</p>}
             <Link to="/premium" className="btn btn--secondary btn--block" onClick={onClose}>Ya da Premium Deluxe ile hepsini aç</Link>
           </div>
         )}

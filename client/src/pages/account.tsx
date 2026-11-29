@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AVATARS } from '../../../shared/catalog.ts';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { AVATARS, catalogBySku, planById } from '../../../shared/catalog.ts';
 import type { SessionPayload } from '../../../shared/types.ts';
 import { ApiError, Link, PUBLIC, api, errorText, formatDate, navigate, useAsync, useLocation, useSession, useTitle, useToast } from '../lib/core.tsx';
 import { AVATAR_EMOJI, Button, ErrorState, Field, Modal, PasswordInput, RequireUser } from '../ui.tsx';
@@ -49,12 +49,28 @@ function GoogleOption({ next, verb }: { next: string; verb: 'giriş' | 'kayıt' 
 }
 
 const fieldErrors = (e: unknown) => Object.fromEntries((e instanceof ApiError ? e.fields : []).map((f) => [f.path, f.message]));
-const nextPath = (search: string) => { const n = new URLSearchParams(search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : '/dashboard'; };
+// Kapalı sezonda panel yerine Ayarlar açılır (orada veri indirme ve hesap silme var)
+const homeFor = (session: SessionPayload | null) => (session?.season.phase === 'closed' ? '/settings' : '/dashboard');
+const nextPath = (search: string, fallback = '/dashboard') => { const n = new URLSearchParams(search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : fallback; };
+// E-posta doğrulama bağlantısı açılınca ziyaretçiyi geldiği ağaca geri götürmek için (aynı tarayıcıda)
+const AFTER_VERIFY = 'vgt.after-verify';
+
+/** Zaten giriş yapmış biri giriş/kayıt sayfasına gelirse formu göstermek yerine yoluna devam ettir.
+ *  Form gönderilince dönen işaret true yapılır; yönlendirmeyi o an form kendisi yapar. */
+function useLeaveIfSignedIn(target: string) {
+  const { session } = useSession();
+  const signedIn = Boolean(session?.user);
+  const handled = useRef(false);
+  useEffect(() => { if (signedIn && !handled.current) { handled.current = true; navigate(target, true); } }, [signedIn, target]);
+  return handled;
+}
 
 export function Login() {
   useTitle('Giriş yap');
-  const { set } = useSession();
+  const { session, set } = useSession();
   const { search } = useLocation();
+  const target = nextPath(search, homeFor(session));
+  const handled = useLeaveIfSignedIn(target);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => GOOGLE_PROBLEMS[new URLSearchParams(search).get('google') ?? ''] ?? '');
   const human = useHumanCheck('login');
@@ -63,13 +79,15 @@ export function Login() {
     const f = new FormData(e.currentTarget);
     setBusy(true); setError('');
     try {
-      set(await api<SessionPayload>('POST', '/auth/login', await human.withToken({ email: f.get('email'), password: f.get('password') })));
-      navigate(nextPath(search), true);
+      const s = await api<SessionPayload>('POST', '/auth/login', await human.withToken({ email: f.get('email'), password: f.get('password') }));
+      handled.current = true;
+      set(s);
+      navigate(nextPath(search, homeFor(s)), true);
     } catch (err) { setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
-    <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to={nextPath(search) === '/dashboard' ? '/register' : `/register?next=${encodeURIComponent(nextPath(search))}`} className="btn btn--link">Kayıt ol</Link></>}>
-      <GoogleOption next={nextPath(search)} verb="giriş" />
+    <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to={target === '/dashboard' || target === '/settings' ? '/register' : `/register?next=${encodeURIComponent(target)}`} className="btn btn--link">Kayıt ol</Link></>}>
+      <GoogleOption next={target} verb="giriş" />
       <form className="stack" onSubmit={submit} noValidate>
         {error && <div className="alert alert--error" role="alert">{error}</div>}
         <Field label="E-posta"><input className="input" name="email" type="email" autoComplete="email" required placeholder="sen@ornek.com" /></Field>
@@ -83,9 +101,11 @@ export function Login() {
 
 export function Register() {
   useTitle('Kayıt ol');
-  const { set } = useSession();
+  const { session, set } = useSession();
   const { search } = useLocation();
-  const next = new URLSearchParams(search).has('next') ? nextPath(search) : '/trees/new?welcome=1';
+  const hasNext = new URLSearchParams(search).has('next');
+  const next = hasNext ? nextPath(search) : '/trees/new?welcome=1';
+  const handled = useLeaveIfSignedIn(hasNext ? next : homeFor(session));
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -95,7 +115,11 @@ export function Register() {
     const f = new FormData(e.currentTarget);
     setBusy(true); setErrors({}); setError('');
     try {
-      set(await api<SessionPayload>('POST', '/auth/register', await human.withToken({ displayName: f.get('displayName'), email: f.get('email'), password: f.get('password'), acceptTerms: f.get('terms') === 'on', ageConfirmed: f.get('age') === 'on' })));
+      const s = await api<SessionPayload>('POST', '/auth/register', await human.withToken({ displayName: f.get('displayName'), email: f.get('email'), password: f.get('password'), acceptTerms: f.get('terms') === 'on', ageConfirmed: f.get('age') === 'on' }));
+      handled.current = true;
+      // Bir ağaçtan gelindiyse doğrulama bağlantısı açılınca oraya geri dönülsün
+      if (hasNext) { try { localStorage.setItem(AFTER_VERIFY, next); } catch { /* gizli mod */ } }
+      set(s);
       navigate(next, true);
     } catch (err) { setErrors(fieldErrors(err)); setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
@@ -185,15 +209,20 @@ export function VerifyEmail() {
   const { set } = useSession();
   const [state, setState] = useState<'run' | 'ok' | 'err'>(token ? 'run' : 'err');
   const [error, setError] = useState('Bağlantı eksik ya da bozuk.');
+  const [returnPath] = useState(() => { try { const p = localStorage.getItem(AFTER_VERIFY); return p && p.startsWith('/') && !p.startsWith('//') ? p : null; } catch { return null; } });
   useEffect(() => {
     if (!token) return;
     api<{ verified: boolean; session: SessionPayload }>('POST', '/auth/verify-email', { token })
-      .then((r) => { set(r.session); setState('ok'); })
+      .then((r) => { set(r.session); setState('ok'); try { localStorage.removeItem(AFTER_VERIFY); } catch { /* gizli mod */ } })
       .catch((err) => { setError(errorText(err)); setState('err'); });
   }, [token, set]);
+  const back = state === 'ok' ? returnPath : null;
   return (
-    <AuthCard eyebrow="HESAP / DOĞRULAMA" title={state === 'ok' ? 'E-postan doğrulandı ✦' : state === 'run' ? 'Doğrulanıyor…' : 'Doğrulanamadı'} intro={state === 'ok' ? 'Artık ağacını herkese açabilir, mesaj bırakabilir ve Premium alabilirsin.' : state === 'run' ? 'Bir saniye.' : error}>
-      <Link to="/dashboard" className="btn btn--primary btn--block">Ağaçlarıma git</Link>
+    <AuthCard eyebrow="HESAP / DOĞRULAMA" title={state === 'ok' ? 'E-postan doğrulandı ✦' : state === 'run' ? 'Doğrulanıyor…' : 'Doğrulanamadı'} intro={state === 'ok' ? (back ? 'Artık mesaj bırakabilirsin. Kaldığın ağaca dönüp süsünü as.' : 'Artık ağacını herkese açabilir, mesaj bırakabilir ve Premium alabilirsin.') : state === 'run' ? 'Bir saniye.' : error}>
+      <div className="stack" style={{ gap: 10 }}>
+        {back && <Link to={back} className="btn btn--gold btn--block">Kaldığın ağaca dön ✦</Link>}
+        <Link to="/dashboard" className={`btn ${back ? 'btn--secondary' : 'btn--primary'} btn--block`}>Ağaçlarıma git</Link>
+      </div>
     </AuthCard>
   );
 }
@@ -212,6 +241,13 @@ export function VerifyBanner() {
 }
 
 interface SessionRow { id: string; current: boolean; userAgent: string; ipPrefix: string; createdAt: string; lastSeenAt: string }
+
+/** Tarayıcı kimliğinden okunur cihaz adı: "Chrome · Android" gibi (her tarayıcı "Mozilla/5.0" ile başlar). */
+export function deviceLabel(ua: string): string {
+  const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /EdgA?\/|Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+  return [browser, os].filter(Boolean).join(' · ') || 'Bilinmeyen cihaz';
+}
 interface EntRow { sku: string; kind: string; status: string; renewing: boolean; accessUntil: string | null }
 
 export function Settings() {
@@ -259,7 +295,7 @@ function SettingsInner() {
         {sessions.error && <ErrorState text={sessions.error.message} onRetry={sessions.reload} />}
         {sessions.data?.items.map((s) => (
           <div key={s.id} className="row between" style={{ fontSize: 13 }}>
-            <span><b>{/Mobile|Android|iPhone/.test(s.userAgent) ? '📱' : '💻'} {s.userAgent.split(' ')[0] || 'Bilinmeyen cihaz'}</b> {s.current && <span className="badge badge--green">Bu cihaz</span>}<br /><span className="muted">Son görülme {formatDate(s.lastSeenAt)} · {s.ipPrefix}</span></span>
+            <span><b>{/Mobile|Android|iPhone|iPad/.test(s.userAgent) ? '📱' : '💻'} {deviceLabel(s.userAgent)}</b> {s.current && <span className="badge badge--green">Bu cihaz</span>}<br /><span className="muted">Son görülme {formatDate(s.lastSeenAt)} · {s.ipPrefix}</span></span>
             {!s.current && <button className="btn btn--ghost btn--sm" onClick={() => run('s' + s.id, async () => { await api('DELETE', `/auth/sessions/${s.id}`); sessions.reload(); })}>Çıkış yap</button>}
           </div>
         ))}
@@ -278,7 +314,7 @@ function SettingsInner() {
       <section className="glass card stack">
         <h2 className="h3">Ödeme ve Premium</h2>
         {session!.access.deluxe ? <div className="alert alert--success">Premium Deluxe aktif{session!.access.deluxeUntil ? ` · ${formatDate(session!.access.deluxeUntil)} tarihine kadar` : ''}.</div> : <p className="muted" style={{ margin: 0 }}>Aktif bir aboneliğin yok. <Link to="/premium">Premium’u incele</Link>.</p>}
-        {billing.data?.items.filter((i) => i.status === 'active').map((i) => <span key={i.sku} className="badge badge--gold" style={{ justifySelf: 'start' }}>{i.sku.replace(/^item_/, '').replace(/_/g, ' ')}</span>)}
+        {billing.data?.items.filter((i) => i.status === 'active').map((i) => <span key={i.sku} className="badge badge--gold" style={{ justifySelf: 'start' }}>{planById(i.sku)?.name ?? catalogBySku(i.sku)?.name ?? i.sku}</span>)}
         {billing.data?.portalAvailable && <Button busy={busy === 'portal'} className="btn btn--secondary" style={{ justifySelf: 'start' }} onClick={() => run('portal', async () => { const r = await api<{ url: string }>('POST', '/billing/portal', {}); location.href = r.url; })}>Aboneliği ve faturaları yönet</Button>}
       </section>
 

@@ -1,7 +1,7 @@
 // Panel (ağaçlarım), yeni ağaç (canlı 3D önizleme), gelen kutusu (mektup + hediye açılışı) ve
 // gönderdiklerim.
 import { useMemo, useState, type FormEvent } from 'react';
-import { GIFTS, SCENES, TOPPERS, TREES, catalogItem, sceneById, type CatalogItem } from '../../../shared/catalog.ts';
+import { GIFTS, SCENES, TOPPERS, TREES, WALLET_RULES, catalogItem, sceneById, type CatalogItem } from '../../../shared/catalog.ts';
 import type { CharacterInfo, MessageDetail, MessageListItem, Paged, Privacy, SentItem, TreeDetail, TreeSummary, WalletInfo } from '../../../shared/types.ts';
 import { ApiError, Link, api, errorText, formatDate, formatShort, navigate, serverNow, useAsync, useSeason, useSession, useTitle, useToast } from '../lib/core.tsx';
 import { Button, Countdown, EmptyState, Envelope, ErrorState, Field, GiftBox, Modal, PageHead, RequireUser, TreeCard } from '../ui.tsx';
@@ -114,7 +114,9 @@ function CreateInner() {
   if (!open) return <div className="page shell shell--narrow"><EmptyState icon="🌙" title="Yeni ağaç dönemi kapandı" text="Yeni ağaçlar sezon açıkken (24 Kasım – 31 Aralık) kurulabilir. Mevcut ağaçlarının mektuplarını okumaya devam edebilirsin." action={<Link to="/dashboard" className="btn btn--primary">Ağaçlarıma dön</Link>} /></div>;
   return (
     <form className="page shell" onSubmit={submit}>
-      {welcome && <div className="alert alert--info" style={{ marginBottom: 18 }}>Hoş geldin! Doğrulama bağlantısını e-postana gönderdik. Bu arada ilk ağacını kurabilirsin — ilk ağacın sana 20 kar tanesi kazandırır.</div>}
+      {welcome && <div className="alert alert--info" style={{ marginBottom: 18 }}>{session!.user!.emailVerified
+        ? `Hoş geldin! İlk ağacını kur — ilk ağacın sana ${WALLET_RULES.firstTree} kar tanesi kazandırır.`
+        : `Hoş geldin! Doğrulama bağlantısını e-postana gönderdik. Bu arada ilk ağacını kurabilirsin — ilk ağacın sana ${WALLET_RULES.firstTree} kar tanesi kazandırır.`}</div>}
       <PageHead eyebrow="AĞAÇ / YENİ" title="Ağacını kur"><Button busy={busy} className="btn btn--gold btn--lg" type="submit">Ağacı oluştur ve süsle →</Button></PageHead>
       {error && <div className="alert alert--error" style={{ marginBottom: 18 }}>{error} {error.includes('Premium') && <Link to="/premium">Premium’a bak</Link>}</div>}
       <div className="create">

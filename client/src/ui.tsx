@@ -53,6 +53,9 @@ export function Header() {
             </>
           ) : closed ? (
             <Link to="/login" className="btn btn--ghost btn--sm">Hesabım</Link>
+          ) : session?.season.phase === 'reveal' ? (
+            // Mühürler açıkken yeni ağaç kurulamaz; ziyaretçiyi mektuplarına yönlendir
+            <Link to="/login" className="btn btn--primary btn--sm">Giriş yap</Link>
           ) : (
             <>
               <Link to="/login" className="btn btn--ghost btn--sm hide-sm">Giriş yap</Link>

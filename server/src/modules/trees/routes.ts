@@ -100,7 +100,7 @@ export function registerTreeRoutes(router: RouterLike, deps: Deps) {
     const input = parse(treeCreateSchema, req.body);
     const season = currentSeason(deps, req);
     const now = clock.now();
-    const access = await getAccess(db, user._id, now);
+    const access = await getAccess(deps, user._id, now);
     const limit = access.deluxe ? DELUXE_TREE_LIMIT : FREE_TREE_LIMIT;
     if ((await db.trees.count({ ownerId: user._id, seasonId: season.id })) >= limit) {
       throw fail.forbidden('TREE_LIMIT', access.deluxe ? `Bu sezon en fazla ${limit} ağaç oluşturabilirsin.` : `Ücretsiz planda sezon başına en fazla ${limit} ağaç oluşturabilirsin. Premium Deluxe ile ${DELUXE_TREE_LIMIT} ağaca çıkabilirsin.`);
@@ -167,7 +167,7 @@ export function registerTreeRoutes(router: RouterLike, deps: Deps) {
     const tree = await findTreeById(deps, req.params.id);
     if (!tree || tree.ownerId !== user._id) throw fail.notFound('Ağaç bulunamadı.');
     const input = parse(treeUpdateSchema, req.body);
-    const access = await getAccess(db, user._id, clock.now());
+    const access = await getAccess(deps, user._id, clock.now());
     if (input.modelId) assertCatalog(input.modelId, ['tree'], access);
     if (input.sceneId) assertCatalog(input.sceneId, ['scene'], access);
     if (input.topperId) assertCatalog(input.topperId, ['topper'], access);
@@ -195,7 +195,7 @@ export function registerTreeRoutes(router: RouterLike, deps: Deps) {
     if (!tree || tree.ownerId !== user._id) throw fail.notFound('Ağaç bulunamadı.');
     const input = parse(layoutSaveSchema, req.body);
     const uids = new Set<string>();
-    const access = await getAccess(db, user._id, clock.now());
+    const access = await getAccess(deps, user._id, clock.now());
     for (const item of input.items) {
       if (uids.has(item.uid)) throw fail.badRequest('DUPLICATE_UID', 'Aynı süs kimliği iki kez gönderildi.');
       uids.add(item.uid);

@@ -76,7 +76,12 @@ const watch = (p) => {
   p.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_TUNNEL_CONNECTION_FAILED|favicon|Failed to load resource: the server responded with a status of (401|404|409|423)/.test(m.text())) errors.push(m.text()); });
 };
-const booted = (p) => p.waitForSelector('#boot', { state: 'detached', timeout: 30_000 * SLOW });
+const booted = (p) => p.waitForSelector('#boot', { state: 'detached', timeout: (CI ? 60_000 : 30_000) * SLOW });
+// Mobil bağlamlar: CI'da piksel yoğunluğu 1 (yazılımla 3D çizimde 4 kat daha az piksel), yerelde gerçek telefon gibi 2.
+const MOBILE_DPR = CI ? 1 : 2;
+// Aynı anda tek 3D sahne çizilsin: başka bir bağlam açmadan önce arkadaki sayfayı boşalt.
+// (CI makinesinde iki sahne birlikte çizilince yeni sayfanın açılış ekranı dakikalarca bekleyebiliyor.)
+const release = (p) => p.goto('about:blank');
 const stageReady = (p) => p.waitForSelector('.stage[data-phase="ready"], .stage[data-phase="fallback"]', { timeout: 60_000 * SLOW });
 
 try {
@@ -178,7 +183,8 @@ try {
   });
 
   await step('ziyaretçi (mobil dokunmatik) hesap açıp ağaçta yer seçerek mektup bırakır', async () => {
-    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await release(page);
+    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: MOBILE_DPR, isMobile: true, hasTouch: true });
     const g = await m.newPage();
     watch(g);
     await g.goto(treeUrl);
@@ -285,6 +291,7 @@ try {
   });
 
   await step('arkadaşlık: kullanıcı adıyla istek, karşı taraf profilden kabul eder', async () => {
+    await release(page);
     const other = await newContext({ viewport: { width: 1280, height: 800 } });
     const o = await other.newPage();
     watch(o);
@@ -299,6 +306,7 @@ try {
     await o.click('button[type=submit]');
     await o.waitForURL(/\/trees\/new/);
     const handle = await o.evaluate(async () => (await (await fetch('/api/v1/session')).json()).user.handle);
+    await release(o); // yeni ağaç sayfasındaki 3D önizleme arkada çizilmesin
     await page.goto(`${BASE}/friends`);
     await booted(page);
     await page.fill('input[aria-label="Kullanıcı adı"]', handle);
@@ -327,7 +335,8 @@ try {
   });
 
   await step('mobil landing', async () => {
-    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
+    await release(page);
+    const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: MOBILE_DPR, isMobile: true });
     const p = await m.newPage();
     watch(p);
     await p.goto(BASE);

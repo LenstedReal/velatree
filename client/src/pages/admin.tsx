@@ -16,8 +16,10 @@ function AdminInner() {
   const { session } = useSession();
   const toast = useToast();
   const [status, setStatus] = useState<'open' | 'reviewed' | 'dismissed'>('open');
-  const state = useAsync(() => api<{ items: Report[] }>('GET', `/admin/reports?status=${status}`), [status]);
-  if (session?.user?.role !== 'admin') return <div className="page shell shell--narrow"><EmptyState icon="🔒" title="Bu sayfa yalnızca yöneticiler içindir" text="" action={<Link to="/" className="btn btn--primary">Ana sayfa</Link>} /></div>;
+  const isAdmin = session?.user?.role === 'admin';
+  // Yönetici olmayanlar için istek hiç atılmaz (sunucu zaten 404 döner)
+  const state = useAsync(() => (isAdmin ? api<{ items: Report[] }>('GET', `/admin/reports?status=${status}`) : Promise.resolve({ items: [] as Report[] })), [status, isAdmin]);
+  if (!isAdmin) return <div className="page shell shell--narrow"><EmptyState icon="🔒" title="Bu sayfa yalnızca yöneticiler içindir" text="Yönetici hesabıyla giriş yaptığında burada şikâyetleri görebilirsin." action={<Link to="/" className="btn btn--primary">Ana sayfa</Link>} /></div>;
   async function setReport(r: Report, next: 'reviewed' | 'dismissed') {
     try { await api('PATCH', `/admin/reports/${r.id}`, { status: next }); toast('success', 'Güncellendi.'); state.reload(); } catch (e) { toast('error', errorText(e)); }
   }

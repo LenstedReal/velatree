@@ -21,6 +21,7 @@
     "assets:upload": "node scripts/upload-assets.mjs",
     "dodo:setup": "node scripts/dodo-setup.mjs",
     "e2e": "node tests/e2e/smoke.mjs",
+    "qa": "node tests/e2e/explore.mjs",
     "check": "npm run typecheck && npm test && npm run assets:validate && npm run build"
   },
   "dependencies": {

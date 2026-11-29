@@ -3,7 +3,7 @@
 Ödemeler, yetkili satıcı (Merchant of Record) olarak **Dodo Payments** tarafından işlenir. İade talepleri aşağıdaki koşullarla değerlendirilir; tüketici olarak sahip olduğun yasal haklar saklıdır.
 
 ## Premium Deluxe (abonelik)
-- Aboneliğini dilediğin zaman **Ayarlar → Ödeme ve Premium → Aboneliği yönet** üzerinden iptal edebilirsin. İptal sonrası yeni ücret alınmaz; erişimin mevcut dönemin sonuna kadar devam eder.
+- Aboneliğini dilediğin zaman **Ayarlar → Ödeme ve Premium → Aboneliği ve faturaları yönet** üzerinden iptal edebilirsin. İptal sonrası yeni ücret alınmaz; erişimin mevcut dönemin sonuna kadar devam eder.
 - **İlk abonelik ödemesinden sonraki 7 gün içinde** talep edersen ücretin tamamı iade edilir.
 - Yenileme ödemeleri iade edilmez; ancak yenilemeden sonraki 48 saat içinde, yenilenen dönemde premium özellik kullanılmamışsa iade talebin değerlendirilir.
 

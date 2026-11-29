@@ -23,7 +23,7 @@ services:
       - key: APP_BASE_URL
         value: https://velatree.lenstedreal.xyz
       - key: SUPPORT_EMAIL
-        value: velaglow@gmail.com
+        value: velaglowtree@gmail.com
       - key: TRUST_PROXY
         value: edge
       - key: SERVE_CLIENT
@@ -65,6 +65,8 @@ services:
       - key: DODO_PAYMENTS_WEBHOOK_KEY
         sync: false
       - key: DODO_PRODUCT_MAP
+        sync: false
+      - key: BILLING_TEST_EMAILS
         sync: false
       - key: TURNSTILE_SECRET_KEY
         sync: false

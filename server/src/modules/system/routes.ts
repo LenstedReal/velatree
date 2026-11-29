@@ -58,28 +58,36 @@ export function notifyUnlockHandler(deps: Deps): Handler {
     for (const t of trees) counts.set(t.ownerId, (counts.get(t.ownerId) ?? 0) + t.stats.messages);
     let processed = 0;
     let failed = 0;
-    for (const [ownerId, count] of counts) {
-      const marker = `${jobId}:${ownerId}`;
+    let mailBlocked = false; // e-posta kotası dolduysa bu çalıştırmada başka e-posta denenmez (bildirimler sürer)
+    // Her kullanıcı için iki ayrı işaret: tarayıcı bildirimi bir kez gider; e-posta gönderilemezse yalnızca
+    // e-posta işareti silinir ve sonraki çalıştırmada (1–7 Ocak) yalnızca e-posta yeniden denenir.
+    const claim = async (id: string) => {
       try {
-        await deps.db.jobs.insertOne({ _id: marker, status: 'done', startedAt: deps.clock.date(), finishedAt: deps.clock.date(), processed: 1 });
+        await deps.db.jobs.insertOne({ _id: id, status: 'done', startedAt: deps.clock.date(), finishedAt: deps.clock.date(), processed: 1 });
+        return true;
       } catch (e) {
-        if (e instanceof DuplicateKeyError) continue; // bu kullanıcıya zaten gönderildi
+        if (e instanceof DuplicateKeyError) return false; // zaten yapıldı
         throw e;
       }
+    };
+    for (const [ownerId, count] of counts) {
       const user = await deps.db.users.findOne({ _id: ownerId });
-      if (user && user.accountStatus === 'active') {
+      if (!user || user.accountStatus !== 'active') continue;
+      if (await claim(`${jobId}:push:${ownerId}`)) {
         await notifyUser(deps, user._id, { title: 'Mektupların açıldı! ✦', body: count === 1 ? 'Ağacındaki mektup seni bekliyor.' : `Ağacındaki ${count} mektup ve hediye seni bekliyor.`, url: '/dashboard', tag: 'unlock' }, { urgency: 'high', ttlSec: 3 * 86_400 }).catch(() => 0);
       }
-      if (user && user.settings.emailNotifications && user.accountStatus === 'active') {
-        try {
-          await deps.mailer.send(unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));
-          processed++;
-        } catch (err) {
-          deps.log.error('mail_failed', { err, tag: 'unlock' });
-          await deps.db.jobs.deleteOne({ _id: marker }); // bir sonraki çalıştırmada yeniden denensin
-          failed++;
-          if (err instanceof MailSendError && err.quota) break; // kota doldu: bugün daha fazla deneme yok
-        }
+      if (!user.settings.emailNotifications) continue;
+      const marker = `${jobId}:${ownerId}`;
+      if (mailBlocked) { if (!(await deps.db.jobs.findOne({ _id: marker }))) failed++; continue; }
+      if (!(await claim(marker))) continue; // bu kullanıcıya e-posta zaten gönderildi
+      try {
+        await deps.mailer.send(unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));
+        processed++;
+      } catch (err) {
+        deps.log.error('mail_failed', { err, tag: 'unlock' });
+        await deps.db.jobs.deleteOne({ _id: marker }); // bir sonraki çalıştırmada yeniden denensin
+        failed++;
+        if (err instanceof MailSendError && err.quota) mailBlocked = true;
       }
     }
     await deps.db.jobs.updateOne({ _id: jobId }, { $set: { status: failed ? 'running' : 'done', finishedAt: deps.clock.date() }, $inc: { processed } });

@@ -72,7 +72,7 @@ describe('Resend', () => {
     assert.equal(body.subject, MSG.subject);
     assert.equal(body.text, 'Merhaba');
     assert.deepEqual(body.tags, [{ name: 'category', value: 'verify_email' }]);
-    assert.equal(body.reply_to, 'velaglow@gmail.com', 'yanıtlar destek kutusuna gider');
+    assert.equal(body.reply_to, 'velaglowtree@gmail.com', 'yanıtlar destek kutusuna gider');
   });
   test('hız sınırında (429) bekleyip yeniden dener, aynı anahtarla', async () => {
     const f = fakeFetch([json(429, { name: 'rate_limit_exceeded', message: 'Too many requests' }, { 'retry-after': '0' }), json(200, { id: 'em_2' })]);

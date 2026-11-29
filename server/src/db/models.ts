@@ -1,6 +1,7 @@
 import type { Transform } from '../../../shared/schemas.ts';
 
 export type Privacy = 'public' | 'unlisted' | 'friends' | 'private';
+export type BillingMode = 'test_mode' | 'live_mode';
 
 export interface UserDoc {
   _id: string;
@@ -15,7 +16,7 @@ export interface UserDoc {
   accountStatus: 'active' | 'suspended';
   role: 'user' | 'admin';
   settings: { emailNotifications: boolean; locale: 'tr' | 'en' };
-  billing: { dodoCustomerId?: string };
+  billing: { dodoCustomerId?: string; dodoMode?: BillingMode }; // dodoMode: müşteri kimliğinin geldiği Dodo ortamı
   wallet: { balance: number };
   termsVersion: string;
   termsAcceptedAt: Date;
@@ -155,6 +156,8 @@ export interface EntitlementDoc {
   kind: 'deluxe' | 'item';
   status: 'active' | 'revoked';
   source: 'dodo' | 'grant' | 'snowflakes';
+  /** Dodo kaynaklı kayıtlarda alındığı ortam. Eski kayıtlarda yoktur ve test_mode sayılır (canlı mod o güne dek hiç açılmadı). */
+  mode?: BillingMode;
   paymentId: string | null;
   subscriptionId: string | null;
   accessUntil: Date | null;
@@ -169,6 +172,8 @@ export interface BillingEventDoc {
   type: string;
   outcome: string;
   receivedAt: Date;
+  paymentId?: string | null; // abonelik ödemesinin iadesinde hangi aboneliğe ait olduğunu bulmak için
+  subscriptionId?: string | null;
 }
 
 export interface CheckoutDoc {

@@ -1,7 +1,7 @@
 // Ağaç sayfası: gerçek 3D sahne, ziyaretçi için süs/mektup/hediye bırakma (ağaçta yer seçerek),
 // sahip için paylaşım, hikâye görseli, düzenleyici ve gelen kutusu kısayolları.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { GIFTS, ORNAMENTS, catalogItem, sceneById, type CatalogItem } from '../../../shared/catalog.ts';
+import { GIFTS, ORNAMENTS, WALLET_RULES, catalogItem, sceneById, type CatalogItem } from '../../../shared/catalog.ts';
 import type { Transform } from '../../../shared/schemas.ts';
 import type { LayoutItem, MessageDetail, PublicOrnament, TreeCharacter, TreeDetail, TreeViewer as ViewerInfo } from '../../../shared/types.ts';
 import { ApiError, Link, PUBLIC, api, errorText, formatDate, formatDay, navigate, shareLink, useAsync, useSeason, useSession, useTitle, useToast, writeQuality, readQuality, type QualityPref } from '../lib/core.tsx';
@@ -82,10 +82,16 @@ export function TreePage({ slug }: { slug: string }) {
     setPlacing(null);
     setPending(null);
   }
+  // Paylaşım metni sezona göre: mühürler açıldıktan sonra "mektup bırak" demek yanıltıcı olur
+  const invite = open ? 'Ağacıma bir süs bırak ✦' : 'Ağacıma göz at ✦';
   async function share() {
     if (!t) return;
-    const r = await shareLink(shareUrl, t.title, 'Ağacıma bir süs ve mühürlü mektup bırak; 1 Ocak’ta birlikte açalım ✦');
+    const r = await shareLink(shareUrl, t.title, open ? 'Ağacıma bir süs ve mühürlü mektup bırak; 1 Ocak’ta birlikte açalım ✦' : 'Ağacımın mühürleri açıldı ✦ Işıklarına bir göz at.');
     if (r === 'copied') toast('success', 'Bağlantı kopyalandı.');
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(shareUrl); toast('success', 'Kopyalandı.'); }
+    catch { toast('error', 'Kopyalanamadı; bağlantıya basılı tutup kopyalayabilirsin.'); }
   }
   async function openLetter(item: ViewerItem) {
     const deco = [...(ornaments.data?.items ?? []), ...extra].find((o) => `M:${o.id}` === item.uid);
@@ -157,11 +163,14 @@ export function TreePage({ slug }: { slug: string }) {
                         <button className="btn btn--secondary btn--lg" disabled={!info.canMessage} onClick={() => setComposer({ kind: 'gift' })}>🎁 Hediye bırak</button>
                         {!info.canMessage && info.reason && <span className="glass tree-view__reason">{info.reason}</span>}
                       </>
-                    ) : (
+                    ) : open && !archived && t.allowMessages ? (
                       <>
                         <Link className="btn btn--gold btn--lg" to={`/login?next=${encodeURIComponent(`/t/${t.slug}`)}`}>✦ Giriş yap, süs ve mektup bırak</Link>
                         <Link className="btn btn--secondary btn--lg" to={`/register?next=${encodeURIComponent(`/t/${t.slug}`)}`}>Ücretsiz hesap aç</Link>
                       </>
+                    ) : (
+                      // Mühürler açıldıysa, ağaç arşivdeyse ya da sahibi mesajları kapattıysa giriş yapmak da işe yaramaz
+                      info.reason && <span className="glass tree-view__reason">{info.reason}</span>
                     )}
                   </div>
                 )}
@@ -182,7 +191,9 @@ export function TreePage({ slug }: { slug: string }) {
           <section className="tree-info">
             <div className="glass card stack">
               <span className="eyebrow eyebrow--gold">BU AĞAÇ</span>
-              <p style={{ margin: 0 }}><b>{t.owner.displayName}</b> bu ağacı {formatDay(t.createdAt)} tarihinde kurdu. {t.stats.messages} mesaj mühürlü {open ? 'bekliyor' : 'idi'}.</p>
+              <p style={{ margin: 0 }}><b>{t.owner.displayName}</b> bu ağacı {formatDay(t.createdAt)} tarihinde kurdu. {t.stats.messages > 0
+                ? (open ? `${t.stats.messages} mesaj mühürlü bekliyor.` : `${t.stats.messages} mesaj bırakıldı; mühürler 1 Ocak’ta açıldı.`)
+                : !open ? 'Bu sezon mesaj bırakılmadı.' : info?.isOwner ? 'Henüz mesaj yok; bağlantını paylaş, ilk süs gelsin.' : t.allowMessages ? 'Henüz mesaj yok; ilk süsü sen bırak!' : 'Henüz mesaj yok.'}</p>
               <div className="timeline">
                 <span data-on={true}>24 Kas · Sezon açıldı</span>
                 <span data-on={!open}>1 Oca 00:00 · Mühürler açılır</span>
@@ -190,12 +201,12 @@ export function TreePage({ slug }: { slug: string }) {
               </div>
               <div className="row">
                 <input className="input input--copy" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Ağaç bağlantısı" />
-                <button className="btn btn--secondary btn--sm" onClick={async () => { await navigator.clipboard.writeText(shareUrl).catch(() => {}); toast('success', 'Kopyalandı.'); }}>Kopyala</button>
+                <button className="btn btn--secondary btn--sm" onClick={copyLink}>Kopyala</button>
               </div>
               <div className="row share-row">
-                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Ağacıma bir süs bırak ✦ ${shareUrl}`)}`}>WhatsApp</a>
-                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent('Ağacıma bir süs bırak ✦')}`}>Telegram</a>
-                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent('Ağacıma bir süs bırak ✦')}&url=${encodeURIComponent(shareUrl)}`}>X</a>
+                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${invite} ${shareUrl}`)}`}>WhatsApp</a>
+                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(invite)}`}>Telegram</a>
+                <a className="btn btn--ghost btn--sm" target="_blank" rel="noopener noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(invite)}&url=${encodeURIComponent(shareUrl)}`}>X</a>
               </div>
             </div>
             <div className="glass card stack piril-card">
@@ -258,6 +269,8 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
   const [result, setResult] = useState<{ unlockAt: string } | null>(null);
   const isGift = kind === 'gift';
   const max = kind === 'note' ? 280 : kind === 'gift' ? 500 : 2000;
+  // Mektuptan kısa nota geçince yazılan metin silinmez; sınırı aşıyorsa gönderme kapanır ve uyarı çıkar
+  const tooLong = content.length > max;
 
   async function choose(item: CatalogItem, usable: boolean) {
     if (!usable) { setLocked(item); return; }
@@ -329,11 +342,11 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
                 <button type="button" aria-pressed={kind === 'letter'} onClick={() => setKind('letter')}>Mektup</button>
               </div>
             )}
-            <Field label={isGift ? 'Hediye kartın' : kind === 'note' ? 'Notun' : 'Mektubun'} aside={<span className="mono" style={{ fontSize: 11 }}>{content.length}/{max}</span>}>
+            <Field label={isGift ? 'Hediye kartın' : kind === 'note' ? 'Notun' : 'Mektubun'} aside={<span className="mono" style={{ fontSize: 11, color: tooLong ? 'var(--danger, #ff6b6b)' : undefined }}>{content.length}/{max}</span>} error={tooLong ? `Kısa not en fazla ${max} karakter. Kısalt ya da “Mektup”u seç.` : undefined}>
               <textarea className="textarea" value={content} onChange={(e) => setContent(e.target.value.slice(0, max))} required placeholder={isGift ? 'Bu kutunun içinde ne var? Bir ipucu ya da kısa bir dilek…' : 'Yeni yılda ona ne söylemek istersin?'} rows={kind === 'letter' ? 9 : 5} />
             </Field>
-            <p className="field__hint" style={{ margin: 0 }}>{session?.user ? `${session.user.displayName} adıyla gönderilir. ` : ''}Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. Mektubun mühürlenir ve 1 Ocak 00:00’a kadar kimse açamaz. Gönderdiğin her mesaj sana kar tanesi kazandırır.</p>
-            <Button busy={busy} className="btn btn--gold btn--block btn--lg" type="submit" disabled={!content.trim()}>Mühürle ve {isGift ? 'bırak' : 'as'}</Button>
+            <p className="field__hint" style={{ margin: 0 }}>{session?.user ? `${session.user.displayName} adıyla gönderilir. ` : ''}Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. Mektubun mühürlenir ve 1 Ocak 00:00’a kadar kimse açamaz. Gönderdiğin mesajlar sana kar tanesi kazandırır (günde {WALLET_RULES.messageSentDailyCap} mesaja kadar).</p>
+            <Button busy={busy} className="btn btn--gold btn--block btn--lg" type="submit" disabled={!content.trim() || tooLong}>Mühürle ve {isGift ? 'bırak' : 'as'}</Button>
           </form>
         )}
         {step === 'sent' && (
@@ -356,17 +369,18 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
 
 // ── Hikâye görseli ──────────────────────────────────────────────────
 function StoryDialog({ viewer, tree, onClose }: { viewer: TreeViewer | null; tree: TreeDetail; onClose(): void }) {
+  const { open } = useSeason();
   const [url, setUrl] = useState('');
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let revoked = '';
     if (!viewer) { setError('3D sahne bu cihazda kullanılamıyor.'); return; }
-    viewer.snapshot({ title: tree.title, subtitle: `${tree.stats.ornaments} süs · ${tree.stats.gifts} hediye · 1 Ocak 00:00’da açılıyor`, footer: 'Sen de bir süs bırak ✦' })
+    viewer.snapshot({ title: tree.title, subtitle: `${tree.stats.ornaments} süs · ${tree.stats.gifts} hediye · ${open ? '1 Ocak 00:00’da açılıyor' : 'mühürler açıldı ✦'}`, footer: open ? 'Sen de bir süs bırak ✦' : 'Gelecek yılbaşında yine burada ✦' })
       .then((b) => { setBlob(b); revoked = URL.createObjectURL(b); setUrl(revoked); })
       .catch(() => setError('Görsel oluşturulamadı.'));
     return () => { if (revoked) URL.revokeObjectURL(revoked); };
-  }, [viewer, tree]);
+  }, [viewer, tree, open]);
   async function shareFile() {
     if (!blob) return;
     const file = new File([blob], `vela-glow-tree-${tree.slug}.png`, { type: 'image/png' });

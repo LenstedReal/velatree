@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ALL_ITEMS, PLANS, formatPrice, type CatalogItem } from '../../../shared/catalog.ts';
-import type { SessionPayload } from '../../../shared/types.ts';
-import { Link, api, errorText, navigate, useSession, useTitle, useToast } from '../lib/core.tsx';
+import { Link, api, errorText, navigate, useSeason, useSession, useTitle, useToast } from '../lib/core.tsx';
 import { Button, EmptyState } from '../ui.tsx';
 import { ItemThumb } from '../components/catalog.tsx';
 
@@ -10,6 +9,7 @@ const KIND_LABEL: Record<CatalogItem['kind'], string> = { tree: 'Ağaç', scene:
 export function Premium() {
   useTitle('Premium');
   const { session } = useSession();
+  const { open } = useSeason();
   const toast = useToast();
   const [busy, setBusy] = useState('');
   const [consent, setConsent] = useState(false);
@@ -17,14 +17,26 @@ export function Premium() {
   const access = session?.access;
   const purchasable = ALL_ITEMS.filter((i) => i.access === 'purchasable');
   const deluxeOnly = ALL_ITEMS.filter((i) => i.access === 'deluxe');
+  // Satın alma yalnızca sezon açıkken ve ödeme altyapısı bağlıyken yapılabilir; değilse düğmeler baştan kapalı
+  const closedReason = !open ? 'Satın alımlar sezon açıkken (24 Kasım – 31 Aralık) yapılabilir.' : session && !session.features.billing ? 'Ödemeler çok yakında açılıyor.' : '';
 
   async function buy(sku: string) {
-    if (!session?.user) { navigate(`/register`); return; }
+    if (closedReason) { toast('info', closedReason); return; }
+    if (!session?.user) { navigate(`/register?next=${encodeURIComponent('/premium')}`); return; }
     if (!consent) { toast('info', 'Devam etmeden önce dijital teslimat onay kutusunu işaretle.'); document.getElementById('consent-box')?.focus(); return; }
     setBusy(sku);
     try {
       const r = await api<{ checkoutUrl: string }>('POST', '/billing/checkout', { sku, acceptDigitalDelivery: true });
       location.href = r.checkoutUrl;
+    } catch (e) { toast('error', errorText(e)); setBusy(''); }
+  }
+
+  // İptal, plan değişikliği ve faturalar Dodo'nun müşteri portalında
+  async function manage() {
+    setBusy('portal');
+    try {
+      const r = await api<{ url: string }>('POST', '/billing/portal', {});
+      location.href = r.url;
     } catch (e) { toast('error', errorText(e)); setBusy(''); }
   }
 
@@ -36,7 +48,13 @@ export function Premium() {
         <span className="eyebrow eyebrow--gold">PREMIUM</span>
         <h1 className="h1" style={{ fontSize: 'clamp(38px, 6vw, 64px)' }}>Işığın en <em className="text-gold display">parlak</em> hali.</h1>
         <p className="lead" style={{ maxWidth: 640, margin: 0 }}>Premium Deluxe sitedeki her şeyi açar. Ya da yalnızca gönlünü kaptırdığın tek bir premium ağaç veya süsü al — bir kez öde, hep senin olsun.</p>
-        {access?.deluxe && <span className="badge badge--gold">Premium Deluxe aktif ✦</span>}
+        {access?.deluxe && (
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span className="badge badge--gold">Premium Deluxe aktif ✦</span>
+            <Button busy={busy === 'portal'} className="btn btn--secondary btn--sm" onClick={manage}>Aboneliği yönet / iptal et</Button>
+          </div>
+        )}
+        {closedReason && !access?.deluxe && <div className="alert alert--info" role="status">{closedReason}</div>}
       </div>
 
       <div className="grid-2" style={{ maxWidth: 880, margin: '0 auto' }}>
@@ -45,7 +63,7 @@ export function Premium() {
             <div className="row between"><h2 className="h3">{p.name}</h2>{p.badge && <span className="badge badge--gold">{p.badge}</span>}</div>
             <div className="plan__price"><b>{formatPrice(p.priceCents)}</b><span className="muted">/ {p.interval === 'month' ? 'ay' : 'yıl'}</span></div>
             <ul>{p.perks.map((x) => <li key={x}>{x}</li>)}</ul>
-            <Button busy={busy === p.id} className={`btn ${p.badge ? 'btn--gold' : 'btn--primary'} btn--block btn--lg`} disabled={access?.deluxe} onClick={() => buy(p.id)}>{access?.deluxe ? 'Zaten aktif' : 'Deluxe’e geç'}</Button>
+            <Button busy={busy === p.id} className={`btn ${p.badge ? 'btn--gold' : 'btn--primary'} btn--block btn--lg`} disabled={access?.deluxe || Boolean(closedReason)} onClick={() => buy(p.id)}>{access?.deluxe ? 'Zaten aktif' : closedReason ? 'Şu an kapalı' : 'Deluxe’e geç'}</Button>
             <span className="muted" style={{ fontSize: 12 }}>İstediğin an iptal et; erişimin dönem sonuna kadar sürer.</span>
           </article>
         ))}
@@ -69,7 +87,7 @@ export function Premium() {
                 <span className="swatches" aria-hidden="true">{i.palette.map((c) => <i key={c} style={{ background: c }} />)}</span>
                 <h3 className="h3">{i.name}</h3>
                 <p className="muted product__desc">{i.description}</p>
-                <div className="row between product__buy"><b className="mono">{formatPrice(i.priceCents ?? 0)}</b><Button busy={busy === i.sku} className="btn btn--secondary btn--sm" disabled={owned(i)} onClick={() => buy(i.sku as string)}>{owned(i) ? 'Sende ✓' : 'Satın al'}</Button></div>
+                <div className="row between product__buy"><b className="mono">{formatPrice(i.priceCents ?? 0)}</b><Button busy={busy === i.sku} className="btn btn--secondary btn--sm" disabled={owned(i) || Boolean(closedReason)} onClick={() => buy(i.sku as string)}>{owned(i) ? 'Sende ✓' : 'Satın al'}</Button></div>
               </div>
             </article>
           ))}
@@ -112,8 +130,6 @@ export function BillingReturn() {
         : tries > 10 ? <EmptyState icon="⏳" title="Ödemen alındı, onay bekleniyor" text="Ödeme sağlayıcısından onay birkaç dakika sürebilir. Bu sayfayı kapatabilirsin; Premium otomatik açılacak. Sorun olursa destek ekibine yaz." action={<Link to="/dashboard" className="btn btn--primary">Panele git</Link>} />
         : <EmptyState icon="🔄" title="Ödemen onaylanıyor…" text="Dodo Payments’ten onay bekleniyor. Bu genellikle birkaç saniye sürer." />}
       <p className="muted mono" style={{ fontSize: 10, textAlign: 'center', marginTop: 12 }}>{session?.user?.email}</p>
-      <span hidden>{String(SessionPayloadMarker)}</span>
     </div>
   );
 }
-const SessionPayloadMarker: SessionPayload | null = null;
