@@ -16,6 +16,8 @@ import { LoginGuard, loadSession, seasonGate } from './modules/auth/guards.ts';
 import { createDodoClient } from './modules/billing/provider.ts';
 import { registerAuthRoutes } from './modules/auth/routes.ts';
 import { registerGoogleRoutes } from './modules/auth/google.ts';
+import { registerPushRoutes } from './push/routes.ts';
+import { vapidKeys } from './push/webpush.ts';
 import { registerUserRoutes } from './modules/users/routes.ts';
 import { registerTreeRoutes } from './modules/trees/routes.ts';
 import { registerMessageRoutes } from './modules/messages/routes.ts';
@@ -52,6 +54,7 @@ export async function buildDeps(config: AppConfig, o: DepsOverrides = {}): Promi
     loginGuard: new LoginGuard(clock),
     sealer: createSealer(config.secrets.messageKeys, config.secrets.messageKeyId),
     dodo: createDodoClient(config.billing, log, fetchImpl),
+    push: vapidKeys(config.push.secret, config.push.subject),
   };
 }
 
@@ -80,6 +83,7 @@ export function buildApp(deps: Deps, express: ExpressLike): AppLike {
   registerWalletRoutes(api, deps);
   registerCatalogRoutes(api, deps);
   registerBillingRoutes(api, deps);
+  registerPushRoutes(api, deps);
   app.use('/api', originGuard(config), requireJson, express.json({ limit: '300kb' }), loadSession(deps), seasonGate(deps));
   app.use('/api/v1', api);
   app.use('/api', apiNotFound);

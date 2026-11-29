@@ -60,7 +60,7 @@ export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPaylo
     season: toSeasonInfo(currentSeason(deps, req), deps.config.season.timezone),
     serverTime: now,
     limits: { trees: user ? (access.deluxe ? DELUXE_TREE_LIMIT : FREE_TREE_LIMIT) : 0 },
-    features: { billing: deps.config.billing.enabled, google: deps.config.google.enabled },
+    features: { billing: deps.config.billing.enabled, google: deps.config.google.enabled, push: true },
   };
 }
 

@@ -316,3 +316,10 @@
 .btn--google:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 3px; }
 .auth-or { display: flex; align-items: center; gap: 12px; color: var(--text-muted, rgba(255, 255, 255, 0.55)); font-size: 12px; letter-spacing: 0.04em; }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
+
+/* ── Bildirim önerisi (pano) ─────────────────────────────────────── */
+.push-ask { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 18px; margin: 0 0 18px; border-radius: 16px; }
+.push-ask__icon { font-size: 22px; }
+.push-ask__text { display: grid; gap: 3px; font-size: 14px; }
+.push-ask__text .muted { font-size: 13px; }
+@media (max-width: 640px) { .push-ask { grid-template-columns: auto minmax(0, 1fr); } .push-ask__actions { grid-column: 1 / -1; } }

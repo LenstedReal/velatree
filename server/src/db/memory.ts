@@ -238,6 +238,7 @@ export function createMemoryDatabase(): Database {
     friendships: make('friendships'),
     walletTx: make('walletTx'),
     jobs: make('jobs'),
+    pushSubscriptions: make('pushSubscriptions'),
     ping: async () => true,
     close: async () => {},
   };

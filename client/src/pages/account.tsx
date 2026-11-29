@@ -4,6 +4,7 @@ import type { SessionPayload } from '../../../shared/types.ts';
 import { ApiError, Link, PUBLIC, api, errorText, formatDate, navigate, useAsync, useLocation, useSession, useTitle, useToast } from '../lib/core.tsx';
 import { AVATAR_EMOJI, Button, ErrorState, Field, Modal, PasswordInput, RequireUser } from '../ui.tsx';
 import { useHumanCheck } from '../components/turnstile.tsx';
+import { PushSettings } from '../components/notifications.tsx';
 
 function AuthCard({ eyebrow, title, intro, children, foot }: { eyebrow: string; title: string; intro: string; children: ReactNode; foot?: ReactNode }) {
   return (
@@ -219,7 +220,7 @@ export function Settings() {
 }
 
 function SettingsInner() {
-  const { session, set, refresh } = useSession();
+  const { session, set, refresh, logout } = useSession();
   const toast = useToast();
   const user = session!.user!;
   const [name, setName] = useState(user.displayName);
@@ -265,6 +266,16 @@ function SettingsInner() {
       </section>
 
       <section className="glass card stack">
+        <h2 className="h3">Bildirimler</h2>
+        <PushSettings />
+        <hr className="divider" />
+        <label className="row between" style={{ gap: 16 }}>
+          <span><b>E-posta bildirimleri</b><br /><span className="muted" style={{ fontSize: 13 }}>1 Ocak 00:00’da “Mektupların açıldı” e-postası</span></span>
+          <span className="switch"><input type="checkbox" checked={user.settings.emailNotifications} disabled={busy === 'mail'} onChange={(e) => { const on = e.target.checked; void run('mail', async () => { set(await api<SessionPayload>('PATCH', '/users/me', { settings: { emailNotifications: on } })); }); }} /><span /></span>
+        </label>
+      </section>
+
+      <section className="glass card stack">
         <h2 className="h3">Ödeme ve Premium</h2>
         {session!.access.deluxe ? <div className="alert alert--success">Premium Deluxe aktif{session!.access.deluxeUntil ? ` · ${formatDate(session!.access.deluxeUntil)} tarihine kadar` : ''}.</div> : <p className="muted" style={{ margin: 0 }}>Aktif bir aboneliğin yok. <Link to="/premium">Premium’u incele</Link>.</p>}
         {billing.data?.items.filter((i) => i.status === 'active').map((i) => <span key={i.sku} className="badge badge--gold" style={{ justifySelf: 'start' }}>{i.sku.replace(/^item_/, '').replace(/_/g, ' ')}</span>)}
@@ -280,7 +291,7 @@ function SettingsInner() {
           <button className="btn btn--danger" onClick={() => setDeleting(true)}>Hesabımı sil</button>
         </div>
       </section>
-      <button className="btn btn--ghost" style={{ justifySelf: 'start' }} onClick={() => run('logout', async () => { await api('POST', '/auth/logout', {}); await refresh(); navigate('/'); })}>Çıkış yap</button>
+      <button className="btn btn--ghost" style={{ justifySelf: 'start' }} onClick={() => run('logout', async () => { await logout(); navigate('/'); })}>Çıkış yap</button>
       {deleting && <DeleteAccount onClose={() => setDeleting(false)} />}
       <p className="muted mono" style={{ fontSize: 10.5 }}>{PUBLIC.APP_NAME} · {user.email} · üyelik {formatDate(user.createdAt)}</p>
     </div>

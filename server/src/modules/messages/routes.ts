@@ -13,6 +13,7 @@ import { toMessageItem } from '../present.ts';
 import { getAccess } from '../billing/service.ts';
 import { assertCatalog, canView, findTreeBySlug } from '../trees/routes.ts';
 import { awardCapped } from '../wallet/service.ts';
+import { notifyLater } from '../../push/service.ts';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -93,6 +94,10 @@ export function registerMessageRoutes(router: RouterLike, deps: Deps) {
       createdAt,
     });
     await db.trees.updateOne({ _id: tree._id }, { $inc: { 'stats.messages': 1, 'stats.ornaments': 1, ...(isGift ? { 'stats.gifts': 1 } : {}) } });
+    const what = isGift ? 'bir hediye' : input.kind === 'letter' ? 'bir mektup' : 'bir not';
+    if (limiter.hit(`push-tree:${tree._id}`, 1, 10 * MIN).allowed) {
+      notifyLater(deps, tree.ownerId, { title: `${tree.title} ✦`, body: `${senderName} ağacına ${what} bıraktı. 1 Ocak 00:00’da açılacak.`, url: `/t/${tree.slug}/inbox`, tag: `tree-${tree.slug}` }, { topic: `tree-${tree.slug}`, ttlSec: 6 * 3600 });
+    }
     await awardCapped(deps, viewer._id, 'message_sent', WALLET_RULES.messageSent, `sent:${messageId}`, WALLET_RULES.messageSentDailyCap);
     await awardCapped(deps, tree.ownerId, 'message_received', WALLET_RULES.messageReceived, `recv:${messageId}`, WALLET_RULES.messageReceivedDailyCap);
     send(res, 201, {

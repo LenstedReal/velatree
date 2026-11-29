@@ -92,7 +92,16 @@ export function SessionProvider({ initial, children }: { initial: SessionPayload
   const [session, setSession] = useState<SessionPayload | null>(initial);
   const set = useCallback((s: SessionPayload) => { setCsrf(s.csrfToken); syncServerTime(s.serverTime); setSession(s); }, []);
   const refresh = useCallback(async () => { set(await api<SessionPayload>('GET', '/session')); }, [set]);
-  const logout = useCallback(async () => { await api('POST', '/auth/logout', {}); await refresh(); }, [refresh]);
+  const logout = useCallback(async () => {
+    await import('./push.ts').then((m) => m.forgetDevice()).catch(() => {}); // bu cihaz artık bu hesabın bildirimlerini almasın
+    await api('POST', '/auth/logout', {});
+    await refresh();
+  }, [refresh]);
+  // Giriş yapılınca: bu cihazda bildirim izni ve aboneliği varsa sunucudaki kaydı tazele.
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (userId && session?.features.push) void import('./push.ts').then((m) => m.syncPush()).catch(() => {});
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useMemo(() => ({ session, refresh, set, logout }), [session, refresh, set, logout]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -14,7 +14,7 @@ const env = process.env;
 const pub = {
   APP_NAME: env.PUBLIC_APP_NAME || 'Vela Glow Tree',
   APP_URL: (env.PUBLIC_APP_URL || 'https://velatree.lenstedreal.xyz').replace(/\/$/, ''),
-  SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'destek@lenstedreal.xyz',
+  SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'velaglow@gmail.com',
   ASSETS_BASE_URL: env.PUBLIC_ASSETS_BASE_URL || '/assets',
   ADSENSE_CLIENT: env.PUBLIC_ADSENSE_CLIENT || '',
   ADSENSE_SLOT_FOOTER: env.PUBLIC_ADSENSE_SLOT_FOOTER || '',
@@ -84,6 +84,8 @@ await writeFile(
     block('/*', { ...headers, 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }),
     block('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
     block('/index.html', { 'Cache-Control': 'no-cache' }),
+    block('/sw.js', { 'Cache-Control': 'no-cache' }),
+    block('/icons/*', { 'Cache-Control': 'public, max-age=604800' }),
   ].join('\n'),
 );
 // _redirects YOK: site Worker'ı (edge/site/wrangler.toml) tek sayfa uygulaması kipindedir; bilinmeyen

@@ -60,7 +60,7 @@ jobs:
           NODE_ENV: production
           PUBLIC_APP_NAME: ${{ vars.PUBLIC_APP_NAME || 'Vela Glow Tree' }}
           PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL || 'https://velatree.lenstedreal.xyz' }}
-          PUBLIC_SUPPORT_EMAIL: ${{ vars.PUBLIC_SUPPORT_EMAIL || 'destek@lenstedreal.xyz' }}
+          PUBLIC_SUPPORT_EMAIL: ${{ vars.PUBLIC_SUPPORT_EMAIL || 'velaglow@gmail.com' }}
           PUBLIC_ASSETS_BASE_URL: ${{ vars.PUBLIC_ASSETS_BASE_URL || '/assets' }}
           PUBLIC_ADSENSE_CLIENT: ${{ vars.PUBLIC_ADSENSE_CLIENT }}
           PUBLIC_ADSENSE_SLOT_FOOTER: ${{ vars.PUBLIC_ADSENSE_SLOT_FOOTER }}

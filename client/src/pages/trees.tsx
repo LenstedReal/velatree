@@ -10,6 +10,7 @@ import { TreeStage } from '../components/stage.tsx';
 import { ItemGrid, ItemThumb } from '../components/catalog.tsx';
 import { UnlockDialog } from '../components/unlock.tsx';
 import { PRIVACY } from './editor.tsx';
+import { PushSuggestion } from '../components/notifications.tsx';
 import type { ViewerState } from '../engine/viewer.ts';
 
 export function Dashboard() {
@@ -28,6 +29,7 @@ function DashboardInner() {
   return (
     <div className="page shell">
       <VerifyBanner />
+      {session?.features.push && current.length > 0 && <PushSuggestion />}
       <PageHead eyebrow="PANEL / AĞAÇLARIM" title={<>Merhaba {session?.user?.displayName} ✦</>}>
         {season && open && <Countdown target={season.unlockAt} />}
         {open && <Link to="/trees/new" className="btn btn--gold">+ Yeni ağaç</Link>}

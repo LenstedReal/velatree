@@ -41,10 +41,10 @@ Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`
    ```
    Aynı gizli anahtarı Render'a da `TURNSTILE_SECRET_KEY` olarak gir (giriş, kayıt ve şifre sıfırlama sunucuda da doğrulanır). Doğrulama kutusu açılış ekranında ve giriş/kayıt/şifre formlarında görünür; Cloudflare çoğu ziyaretçiyi kendiliğinden doğrular ("Başarılı!"), gerekirse tek dokunuş ister. Geçen ziyaretçiye 12 saatlik imzalı çerez verilir (12 saat içinde açılışta tekrar sorulmaz); çerezsiz API istekleri Render'a hiç ulaşmaz.
 5. Render kurulunca `EDGE_SHARED_SECRET` ve `CRON_SECRET`'i GitHub'a aktar (2. adım, 3. madde). Üretimde Render yalnızca kenardan gelen istekleri kabul eder (sağlık yoklaması hariç); böylece Turnstile ve sezon takvimi atlanamaz.
-6. Hepsi isteğe bağlı görünür değerler, GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME` (varsayılan **LenstedReal**), `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL` (varsayılan destek@lenstedreal.xyz). `PUBLIC_LEGAL_ADDRESS` boş bırakılırsa adres sayfalarda hiç görünmez. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
+6. Hepsi isteğe bağlı görünür değerler, GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME` (varsayılan **LenstedReal**), `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL` (varsayılan velaglow@gmail.com). `PUBLIC_LEGAL_ADDRESS` boş bırakılırsa adres sayfalarda hiç görünmez. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
 7. Kontrol: `https://velatree.lenstedreal.xyz/api/v1/season` → `"edge":true`. Siteyi aç: açılış ekranı Render'ı uyandırır (Render kurulmadıysa bekler). `https://velatree.lenstedreal.xyz/u/deneme.1234` gibi noktalı yollar da uygulamayı açmalı (tek sayfa uygulaması kipi).
 
-## 4. Oracle Object Storage + varlık Worker'ı
+## 4. Oracle Object Storage + varlık Worker'ı (isteğe bağlı — bkz. [SONRAKI-ADIMLAR.md](SONRAKI-ADIMLAR.md))
 1. OCI → **Storage → Buckets → Create** → `velatree-assets`, Standard, **özel** (public değil).
 2. Kova → **Pre-Authenticated Requests → Create**: *Bucket* · *Permit object reads* · **Enable Object Listing kapalı** · bitiş tarihi uzak (ör. 2030). Çıkan URL `…/p/<belirteç>/n/<ad-alanı>/b/velatree-assets/o/` biçimindedir → bu **ORACLE_PAR_PREFIX** (sonunda `/o/` olmalı).
 3. Profil → **Customer Secret Keys → Generate** → Access Key + Secret (Secret yalnızca bir kez görünür).
@@ -64,16 +64,11 @@ Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`
 7. `gh variable set PUBLIC_ASSETS_BASE_URL --body https://assets.lenstedreal.xyz`, Render'da `ASSETS_BASE_URL` aynı → Deploy'u yeniden çalıştır. (CSP bu kökeni otomatik ekler.)
 
 ## 5. Dodo Payments
-1. Dodo panelinde işletme profilini tamamla (marka: Vela Glow Tree, web sitesi, destek e-postası). Önce **Test Mode**.
-2. **Developer → API Keys** → test anahtarı. Kendi terminalinde:
-   ```bash
-   DODO_PAYMENTS_API_KEY=… DODO_PAYMENTS_ENVIRONMENT=test_mode npm run dodo:setup
-   ```
-   Betik Premium Deluxe (aylık $4.99, sezon $19.99 — kategori SaaS) ve tekil ürünleri (dijital ürün) oluşturur, aynı adlılar varsa yeniden kullanır ve tek satırlık **DODO_PRODUCT_MAP** yazdırır.
-3. Render'a gir: `DODO_PAYMENTS_API_KEY`, `DODO_PRODUCT_MAP`.
-4. **Developer → Webhooks → Add endpoint** → `https://velatree.lenstedreal.xyz/api/v1/billing/webhooks/dodo` → betiğin listelediği olayları seç → imzalama anahtarını Render'da `DODO_PAYMENTS_WEBHOOK_KEY` olarak kaydet.
-5. Test kartıyla bir Deluxe ve bir tekil ürün al → Ayarlar'da yetkinin göründüğünü doğrula → müşteri portalından iptal et.
-6. Canlıya geçiş: canlı anahtarla `DODO_PAYMENTS_ENVIRONMENT=live_mode npm run dodo:setup` → Render'da `DODO_PAYMENTS_ENVIRONMENT=live_mode` + canlı anahtar/harita/webhook anahtarı.
+1. Dodo panelinde işletme profilini tamamla (marka: Vela Glow Tree, web sitesi, destek e-postası velaglow@gmail.com). Önce **Test Mode**.
+2. **Developer → API Keys** → test anahtarı → Render'da `DODO_PAYMENTS_API_KEY`. Sunucu açılışta Premium Deluxe planlarını (aylık $4.99, sezon $19.99) ve tekil ürünleri Dodo'da **kendiliğinden oluşturur** (aynı adlılar varsa yeniden kullanır); `DODO_PRODUCT_MAP` girmek gerekmez. (İstersen elle: `DODO_PAYMENTS_API_KEY=… node scripts/dodo-setup.mjs` eşlemeyi yazdırır; girilirse o kullanılır.)
+3. **Developer → Webhooks → Add endpoint** → `https://velatree.lenstedreal.xyz/api/v1/billing/webhooks/dodo` → olaylar: `payment.succeeded`, `refund.succeeded`, `dispute.opened`, `subscription.active`, `subscription.renewed`, `subscription.updated`, `subscription.plan_changed`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `subscription.on_hold`, `subscription.paused` → imzalama anahtarını Render'da `DODO_PAYMENTS_WEBHOOK_KEY` olarak kaydet.
+4. Test kartıyla bir Deluxe ve bir tekil ürün al → Ayarlar'da yetkinin göründüğünü doğrula → müşteri portalından iptal et.
+5. Canlıya geçiş: Dodo işletme doğrulaması tamamlanınca canlı anahtar → Render'da `DODO_PAYMENTS_ENVIRONMENT=live_mode` + canlı `DODO_PAYMENTS_API_KEY` + canlı webhook anahtarı (ürünler canlı ortamda da kendiliğinden oluşur).
 
 ## 6. E-posta (HTTPS API)
 Render'ın ücretsiz planı SMTP portlarını (25/465/587) kapatır; bu yüzden e-postalar sağlayıcının HTTPS API'siyle gider. Varsayılan **Resend**:
@@ -91,8 +86,11 @@ Render'ın ücretsiz planı SMTP portlarını (25/465/587) kapatır; bu yüzden 
 4. **Audience → Publish app** (In production). Yalnızca ad ve e-posta istendiği için Google incelemesi gerekmez.
 5. Kontrol: giriş sayfasında "Google ile devam et" görünür; Google hesabıyla giriş yapılınca hesap kendiliğinden açılır (e-posta doğrulanmış sayılır). Aynı e-postayla daha önce açılmış hesap varsa ona bağlanır.
 
+## 6c. Tarayıcı bildirimleri
+Kurulum gerekmez (Firebase yok): bildirim anahtarı `SESSION_SECRET`'tan türetilir, istenirse `VAPID_PRIVATE_KEY` ile ayrı verilebilir. Kullanıcı **Ayarlar → Bildirimler → Bildirimleri aç** dediğinde izin istenir; ağacına yeni süs/mektup gelince (ağaç başına 10 dakikada en çok bir) ve 1 Ocak 00:00'da "Mektupların açıldı" bildirimi gider. Android/masaüstü tarayıcılarda doğrudan, iPhone/iPad'de site Ana Ekrana eklenince çalışır. Kontrol: Ayarlar → **Deneme bildirimi gönder**.
+
 ## 7. İsteğe bağlı
-- **AdSense:** onaydan sonra GitHub Variables'ta `PUBLIC_ADSENSE_CLIENT` (ca-pub-…) ve `PUBLIC_ADSENSE_SLOT_FOOTER`; derleme `ads.txt`'yi üretir. AEA/BK için AdSense'te Google onay mesajını etkinleştir. Reklam yalnızca çerez izni verenlere ve Deluxe olmayanlara, sayfanın en altında tek alanda gösterilir.
+- **AdSense:** adım adım [SONRAKI-ADIMLAR.md](SONRAKI-ADIMLAR.md). Kısaca: onaydan sonra GitHub Variables'ta `PUBLIC_ADSENSE_CLIENT` (ca-pub-…) ve `PUBLIC_ADSENSE_SLOT_FOOTER`; derleme `ads.txt`'yi üretir. AEA/BK için AdSense'te Google onay mesajını etkinleştir. Reklam yalnızca çerez izni verenlere ve Deluxe olmayanlara, sayfanın en altında tek alanda gösterilir.
 - **Yönetici hesabı:** Atlas → Data Explorer → `users` → kendi belgen → `role: "admin"`. Ardından menüde "Yönetim" görünür.
 
 ## 8. Sezon ve zamanlama

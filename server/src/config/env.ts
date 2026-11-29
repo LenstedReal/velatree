@@ -19,7 +19,7 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   APP_NAME: z.string().trim().min(1).default('Vela Glow Tree'),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
-  SUPPORT_EMAIL: z.string().email().default('destek@lenstedreal.xyz'),
+  SUPPORT_EMAIL: z.string().email().default('velaglow@gmail.com'),
   DB_DRIVER: z.enum(['mongo', 'memory']).optional(),
   MONGO_URI: optional,
   MONGO_DB_NAME: z.string().default('velatree'),
@@ -54,6 +54,7 @@ const schema = z.object({
   DODO_API_BASE_URL: optional,
   DODO_PRODUCT_MAP: optional,
   TURNSTILE_SECRET_KEY: optional,
+  VAPID_PRIVATE_KEY: optional, // isteğe bağlı; yoksa bildirim anahtarı SESSION_SECRET'tan türetilir
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
 });
@@ -79,6 +80,7 @@ export interface AppConfig {
   billing: { enabled: boolean; apiKey?: string; webhookKey?: string; environment: 'test_mode' | 'live_mode'; apiBaseUrl: string; products: Record<string, string> };
   turnstile: { secret?: string };
   google: { enabled: boolean; clientId?: string; clientSecret?: string };
+  push: { secret: string; subject: string };
   cookie: { name: string; secure: boolean };
   session: { idleMs: number; absoluteMs: number; touchEveryMs: number };
 }
@@ -133,6 +135,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   }
 
   const baseUrl = env.APP_BASE_URL.replace(/\/+$/, '');
+  const sessionSecret = env.SESSION_SECRET ?? randomBytes(32).toString('base64url');
   return {
     env: env.NODE_ENV,
     isProd,
@@ -141,7 +144,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     logLevel: env.LOG_LEVEL,
     app: { name: env.APP_NAME, baseUrl, origin: new URL(baseUrl).origin, supportEmail: env.SUPPORT_EMAIL },
     db: { driver, uri: env.MONGO_URI, name: env.MONGO_DB_NAME },
-    secrets: { session: env.SESSION_SECRET ?? randomBytes(32).toString('base64url'), messageKeyId: env.MESSAGE_ENCRYPTION_KEY_ID, messageKeys },
+    secrets: { session: sessionSecret, messageKeyId: env.MESSAGE_ENCRYPTION_KEY_ID, messageKeys },
     password: { hasher: env.PASSWORD_HASHER ?? (isProd ? 'argon2id' : 'scrypt') },
     mail: {
       transport: mailTransport,
@@ -182,6 +185,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     },
     turnstile: { secret: env.TURNSTILE_SECRET_KEY },
     google: { enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+    push: { secret: env.VAPID_PRIVATE_KEY ?? `${sessionSecret}:push`, subject: `mailto:${env.SUPPORT_EMAIL}` },
     cookie: { name: isProd ? '__Host-vgt_sid' : 'vgt_sid', secure: isProd },
     session: { idleMs: 7 * DAY, absoluteMs: 30 * DAY, touchEveryMs: 5 * 60 * 1000 },
   };

@@ -6,6 +6,7 @@ import { catalogBySku, planById } from '../../../../shared/catalog.ts';
 import { enforce, mustUser, requirePhase, requireUser } from '../auth/guards.ts';
 import { DELUXE_SKUS, getAccess, handleBillingEvent } from './service.ts';
 import { verifyWebhook } from './provider.ts';
+import { ensureDodoProducts } from './products.ts';
 
 const HOUR = 3_600_000;
 
@@ -30,6 +31,7 @@ export function registerBillingRoutes(router: RouterLike, deps: Deps) {
     const item = isDeluxe ? null : catalogBySku(sku);
     if (!isDeluxe && (!item || item.access !== 'purchasable')) throw fail.badRequest('UNKNOWN_SKU', 'Bu ürün satın alınamıyor.');
     if (isDeluxe && !planById(sku)) throw fail.badRequest('UNKNOWN_SKU', 'Bu plan bulunamadı.');
+    await ensureDodoProducts(deps); // DODO_PRODUCT_MAP yoksa ürünler ilk seferde kendiliğinden eşitlenir
     const productId = config.billing.products[sku];
     if (!deps.dodo || !productId) throw fail.unavailable('BILLING_NOT_CONFIGURED', 'Bu ürün için ödeme henüz açılmadı. Kısa süre içinde aktif olacak.');
     const access = await getAccess(db, user._id, clock.now());

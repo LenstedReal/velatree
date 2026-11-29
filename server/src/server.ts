@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { loadConfig } from './config/env.ts';
 import { buildApp, buildDeps } from './app.ts';
+import { ensureDodoProducts } from './modules/billing/products.ts';
 import type { ExpressLike } from './http/kit.ts';
 
 export async function startServer(express: ExpressLike, label = 'express') {
@@ -19,6 +20,7 @@ export async function startServer(express: ExpressLike, label = 'express') {
   server.requestTimeout = 30_000;
   server.listen(config.port, config.host, () => {
     log.info('listening', { port: config.port, env: config.env, db: deps.db.kind, http: label, billing: config.billing.enabled, serveClient: config.client.serve });
+    void ensureDodoProducts(deps); // ödeme ürünleri (DODO_PRODUCT_MAP girilmediyse)
   });
 
   let closing = false;

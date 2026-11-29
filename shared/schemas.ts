@@ -79,6 +79,13 @@ export const deleteAccountSchema = z
   })
   .strict();
 
+// Tarayıcı bildirimi aboneliği (PushSubscription.toJSON() biçimi)
+const pushKey = (min: number, max: number) => z.string().min(min).max(max).regex(/^[A-Za-z0-9_-]+=*$/, 'Geçersiz bildirim anahtarı.');
+export const pushSubscribeSchema = z
+  .object({ endpoint: z.string().url().max(1024), expirationTime: z.number().nullable().optional(), keys: z.object({ p256dh: pushKey(80, 100), auth: pushKey(16, 32) }).strict() })
+  .strict();
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string().url().max(1024) }).strict();
+
 export const privacySchema = z.enum(['public', 'unlisted', 'friends', 'private']);
 export const handleSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9_.]{3,20}$/, 'Kullanıcı adı 3–20 karakter; harf, rakam, nokta ve alt çizgi.');
 export const friendRequestSchema = z.object({ handle: handleSchema }).strict();

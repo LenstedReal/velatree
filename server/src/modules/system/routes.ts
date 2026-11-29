@@ -7,6 +7,7 @@ import { toSeasonInfo } from '../present.ts';
 import { brandOf } from '../auth/routes.ts';
 import { unlockMail } from '../../mail/templates.ts';
 import { MailSendError } from '../../mail/mailer.ts';
+import { notifyUser } from '../../push/service.ts';
 
 const startedAt = Date.now();
 const VERSION = process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? process.env.APP_VERSION ?? 'dev';
@@ -66,6 +67,9 @@ export function notifyUnlockHandler(deps: Deps): Handler {
         throw e;
       }
       const user = await deps.db.users.findOne({ _id: ownerId });
+      if (user && user.accountStatus === 'active') {
+        await notifyUser(deps, user._id, { title: 'Mektupların açıldı! ✦', body: count === 1 ? 'Ağacındaki mektup seni bekliyor.' : `Ağacındaki ${count} mektup ve hediye seni bekliyor.`, url: '/dashboard', tag: 'unlock' }, { urgency: 'high', ttlSec: 3 * 86_400 }).catch(() => 0);
+      }
       if (user && user.settings.emailNotifications && user.accountStatus === 'active') {
         try {
           await deps.mailer.send(unlockMail(brandOf(deps), user.email, user.displayName, count, `${deps.config.app.baseUrl}/dashboard`));

@@ -138,6 +138,7 @@ export async function createMongoDatabase(uri: string, dbName: string, log: Logg
     friendships: wrap('friendships'),
     walletTx: wrap('walletTx'),
     jobs: wrap('jobs'),
+    pushSubscriptions: wrap('pushSubscriptions'),
     ping: async () => {
       try {
         await db.command({ ping: 1 });

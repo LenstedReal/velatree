@@ -23,7 +23,7 @@ services:
       - key: APP_BASE_URL
         value: https://velatree.lenstedreal.xyz
       - key: SUPPORT_EMAIL
-        value: destek@lenstedreal.xyz
+        value: velaglow@gmail.com
       - key: TRUST_PROXY
         value: edge
       - key: SERVE_CLIENT

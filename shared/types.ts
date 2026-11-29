@@ -43,7 +43,7 @@ export interface SessionPayload {
   season: SeasonInfo;
   serverTime: number;
   limits: { trees: number };
-  features: { billing: boolean; google: boolean };
+  features: { billing: boolean; google: boolean; push: boolean };
 }
 
 export interface TreeSummary {

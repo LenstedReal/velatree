@@ -25,6 +25,7 @@ export const COLLECTIONS: Record<CollectionKey, string> = {
   friendships: 'friendships',
   walletTx: 'wallet_transactions',
   jobs: 'jobs',
+  pushSubscriptions: 'push_subscriptions',
 };
 
 const DAY = 86_400;
@@ -41,6 +42,7 @@ export const INDEXES: Record<CollectionKey, IndexSpec[]> = {
   ],
   walletTx: [{ key: { userId: 1, referenceId: 1 }, unique: true, name: 'uniq_reward' }],
   jobs: [],
+  pushSubscriptions: [{ key: { userId: 1 }, name: 'by_user' }],
   sessions: [
     { key: { userId: 1 }, name: 'by_user' },
     { key: { expiresAt: 1 }, expireAfterSeconds: 0, name: 'ttl_expires' },

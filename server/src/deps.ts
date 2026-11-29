@@ -6,6 +6,7 @@ import type { Clock, Logger, Sealer } from './lib/util.ts';
 import type { PasswordHasher } from './modules/auth/password.ts';
 import type { LoginGuard } from './modules/auth/guards.ts';
 import type { DodoClient } from './modules/billing/provider.ts';
+import type { PushKeys } from './push/webpush.ts';
 
 // Uygulamanın tüm bağımlılıkları tek yerde: test edilebilirlik için enjekte edilir.
 export interface Deps {
@@ -19,5 +20,6 @@ export interface Deps {
   loginGuard: LoginGuard;
   sealer: Sealer;
   dodo: DodoClient | null;
+  push: PushKeys;
   fetch: typeof fetch;
 }

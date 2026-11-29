@@ -97,7 +97,7 @@ function App() {
 
 /** Kapalı sezonda Render'ı uyandırmadan gösterilen oturumsuz kabuk. */
 function closedSession(season: SeasonInfo & { serverTime?: number }): SessionPayload {
-  return { user: null, csrfToken: null, access: { deluxe: false, deluxeUntil: null, items: [] }, season, serverTime: season.serverTime ?? Date.now(), limits: { trees: 0 }, features: { billing: false, google: false } };
+  return { user: null, csrfToken: null, access: { deluxe: false, deluxeUntil: null, items: [] }, season, serverTime: season.serverTime ?? Date.now(), limits: { trees: 0 }, features: { billing: false, google: false, push: false } };
 }
 
 async function start() {

@@ -1,5 +1,5 @@
 import type {
-  AuthTokenDoc, BillingEventDoc, BlockDoc, CheckoutDoc, DecorationDoc, EntitlementDoc, FriendshipDoc, JobDoc, LayoutDoc, MessageDoc, ReportDoc, SessionDoc, TreeDoc, UserDoc, WalletTxDoc,
+  AuthTokenDoc, BillingEventDoc, BlockDoc, CheckoutDoc, DecorationDoc, EntitlementDoc, FriendshipDoc, JobDoc, PushSubscriptionDoc, LayoutDoc, MessageDoc, ReportDoc, SessionDoc, TreeDoc, UserDoc, WalletTxDoc,
 } from './models.ts';
 
 export interface Doc {
@@ -62,6 +62,7 @@ export interface Database {
   friendships: Collection<FriendshipDoc>;
   walletTx: Collection<WalletTxDoc>;
   jobs: Collection<JobDoc>;
+  pushSubscriptions: Collection<PushSubscriptionDoc>;
   ping(): Promise<boolean>;
   close(): Promise<void>;
 }

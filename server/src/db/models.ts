@@ -128,6 +128,18 @@ export interface WalletTxDoc {
   createdAt: Date;
 }
 
+export interface PushSubscriptionDoc {
+  _id: string; // sha256(endpoint)
+  userId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent: string;
+  createdAt: Date;
+  lastSuccessAt: Date | null;
+  failures: number;
+}
+
 export interface JobDoc {
   _id: string; // ör. "notify-unlock:2026"
   status: 'running' | 'done';

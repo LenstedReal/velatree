@@ -29,6 +29,7 @@ export async function deleteUserData(deps: Deps, user: UserDoc) {
   await db.friendships.deleteMany({ users: uid });
   await db.walletTx.deleteMany({ userId: uid });
   await db.sessions.deleteMany({ userId: uid });
+  await db.pushSubscriptions.deleteMany({ userId: uid });
   await db.authTokens.deleteMany({ userId: uid });
   await db.entitlements.deleteMany({ userId: uid });
   await db.checkouts.deleteMany({ userId: uid });

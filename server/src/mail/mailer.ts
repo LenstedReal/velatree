@@ -52,7 +52,7 @@ export async function createMailer(config: AppConfig, log: Logger, fetchImpl: ty
     return {
       configured: true,
       async send(m) {
-        const id = await deliver(fetchImpl, post(apiKey, config.mail.from, m));
+        const id = await deliver(fetchImpl, post(apiKey, config.mail.from, m, config.app.supportEmail));
         log.info('mail_sent', { tag: m.tag, to: maskEmail(m.to), via: transport, id });
       },
     };
@@ -65,7 +65,7 @@ export async function createMailer(config: AppConfig, log: Logger, fetchImpl: ty
     return {
       configured: true,
       async send(m) {
-        await smtp.sendMail({ from: config.mail.from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: { 'X-Mail-Tag': m.tag } });
+        await smtp.sendMail({ from: config.mail.from, to: m.to, replyTo: config.app.supportEmail, subject: m.subject, html: m.html, text: m.text, headers: { 'X-Mail-Tag': m.tag } });
         log.info('mail_sent', { tag: m.tag, to: maskEmail(m.to), via: 'smtp' });
       },
     };
@@ -106,20 +106,20 @@ export function parseAddress(from: string): { name?: string; email: string } {
 
 const safeTag = (tag: string) => tag.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'mail';
 
-export function resendRequest(apiKey: string, from: string, m: MailMessage): ApiRequest {
+export function resendRequest(apiKey: string, from: string, m: MailMessage, replyTo?: string): ApiRequest {
   return {
     url: 'https://api.resend.com/emails',
     // Idempotency-Key: zaman aşımından sonra yeniden denense bile aynı e-posta iki kez gitmez.
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'User-Agent': 'velatree-api', 'Idempotency-Key': randomUUID() },
-    body: { from, to: [m.to], subject: m.subject, html: m.html, text: m.text, headers: { 'X-Mail-Tag': m.tag }, tags: [{ name: 'category', value: safeTag(m.tag) }] },
+    body: { from, to: [m.to], ...(replyTo ? { reply_to: replyTo } : {}), subject: m.subject, html: m.html, text: m.text, headers: { 'X-Mail-Tag': m.tag }, tags: [{ name: 'category', value: safeTag(m.tag) }] },
   };
 }
 
-export function brevoRequest(apiKey: string, from: string, m: MailMessage): ApiRequest {
+export function brevoRequest(apiKey: string, from: string, m: MailMessage, replyTo?: string): ApiRequest {
   return {
     url: 'https://api.brevo.com/v3/smtp/email',
     headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'velatree-api' },
-    body: { sender: parseAddress(from), to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text, headers: { 'X-Mail-Tag': m.tag }, tags: [safeTag(m.tag)] },
+    body: { sender: parseAddress(from), to: [{ email: m.to }], ...(replyTo ? { replyTo: { email: replyTo } } : {}), subject: m.subject, htmlContent: m.html, textContent: m.text, headers: { 'X-Mail-Tag': m.tag }, tags: [safeTag(m.tag)] },
   };
 }
 

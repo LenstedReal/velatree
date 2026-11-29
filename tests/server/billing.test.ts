@@ -102,3 +102,63 @@ describe('Premium ve Dodo Payments', () => {
     assert.equal((await user.get('/api/v1/session')).json.access.deluxe, false);
   });
 });
+
+describe('Dodo ürünleri kendiliğinden eşitlenir (DODO_PRODUCT_MAP girilmeden)', () => {
+  test('var olan ürün yeniden kullanılır, eksikler bir kez oluşturulur; Premium düğmesi açılır', async () => {
+    const calls: Array<{ method: string; path: string; body: any }> = [];
+    let n = 0;
+    const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      calls.push({ method: init?.method ?? 'GET', path: u.pathname + u.search, body });
+      if (u.pathname === '/products' && (init?.method ?? 'GET') === 'GET') {
+        return new Response(JSON.stringify({ items: [{ product_id: 'pdt_var_olan', name: 'Vela Glow Tree · Premium Deluxe', is_archived: false }] }), { status: 200 });
+      }
+      if (u.pathname === '/products' && init?.method === 'POST') return new Response(JSON.stringify({ product_id: `pdt_yeni_${++n}` }), { status: 200 });
+      return new Response('{}', { status: 404 });
+    }) as unknown as typeof fetch;
+    const app = await startTestApp({ DODO_PAYMENTS_API_KEY: 'test_key_abc', DODO_API_BASE_URL: 'https://test.dodo.example' }, { fetch: fakeFetch });
+    try {
+      const cat = await app.client().get('/api/v1/catalog');
+      assert.equal(cat.status, 200);
+      assert.ok(cat.json.plans.every((p: { available: boolean }) => p.available), 'planlar satın alınabilir');
+      const products = app.deps.config.billing.products;
+      assert.equal(products.deluxe_monthly, 'pdt_var_olan', 'aynı adlı ürün yeniden kullanılır');
+      const posts = calls.filter((c) => c.method === 'POST');
+      assert.equal(posts.length, Object.keys(products).length - 1);
+      assert.ok(posts.every((c) => c.body.name.startsWith('Vela Glow Tree · ')));
+      await app.client().get('/api/v1/catalog');
+      assert.equal(calls.filter((c) => c.method === 'POST').length, posts.length, 'ikinci kez oluşturulmaz');
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('Dodo hata verirse her istekte tekrar denenmez; 5 dk sonra yeniden dener', async () => {
+    let gets = 0;
+    const failingFetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      if (u.pathname === '/products' && (init?.method ?? 'GET') === 'GET') {
+        gets++;
+        return new Response('{"message":"Unauthorized"}', { status: 401 });
+      }
+      return new Response('{}', { status: 404 });
+    }) as unknown as typeof fetch;
+    const app = await startTestApp({ DODO_PAYMENTS_API_KEY: 'yanlis_anahtar', DODO_API_BASE_URL: 'https://test.dodo.example' }, { fetch: failingFetch });
+    try {
+      const first = await app.client().get('/api/v1/catalog');
+      assert.equal(first.status, 200, 'katalog yine açılır');
+      assert.ok(first.json.plans.every((p: { available: boolean }) => !p.available), 'ödeme kapalı görünür');
+      const afterFirst = gets;
+      assert.ok(afterFirst >= 1);
+      await app.client().get('/api/v1/catalog');
+      await app.client().get('/api/v1/catalog');
+      assert.equal(gets, afterFirst, 'bekleme süresinde Dodo’ya tekrar gidilmez');
+      app.clock.advance(5 * 60_000 + 1);
+      await app.client().get('/api/v1/catalog');
+      assert.equal(gets, afterFirst + 1, '5 dk sonra yeniden denenir');
+    } finally {
+      await app.close();
+    }
+  });
+});

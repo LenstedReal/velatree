@@ -260,6 +260,21 @@ try {
     await page.screenshot({ path: `${shots}/13-cuzdan.png`, fullPage: true });
   });
 
+  await step('bildirimler: panoda öneri, Ayarlar’da tarayıcı ve e-posta bildirimleri', async () => {
+    await page.goto(`${BASE}/dashboard`);
+    await booted(page);
+    await page.getByText('Ağacına süs asılınca haber verelim mi?').waitFor();
+    await page.screenshot({ path: `${shots}/13b-pano-bildirim.png` });
+    await page.getByRole('button', { name: 'Şimdi değil' }).click();
+    await page.getByText('Ağacına süs asılınca haber verelim mi?').waitFor({ state: 'detached' });
+    await page.goto(`${BASE}/settings`);
+    await booted(page);
+    await page.getByText('Tarayıcı bildirimleri').waitFor();
+    await page.getByRole('button', { name: /Bildirimleri aç/ }).waitFor();
+    await page.getByText('E-posta bildirimleri').waitFor();
+    await page.screenshot({ path: `${shots}/13c-ayarlar-bildirim.png`, fullPage: true });
+  });
+
   await step('Pırıl: 3D karakter ve aşamalar', async () => {
     await page.goto(`${BASE}/piril`);
     await booted(page);
