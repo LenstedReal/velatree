@@ -5,13 +5,12 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { Deps } from '../../deps.ts';
 import { fail, parse, rateLimit, send, type RouterLike } from '../../http/kit.ts';
-import { requireHuman } from '../../http/turnstile.ts';
 import { hmac, newId } from '../../lib/util.ts';
 import { messageCreateSchema, messageStatusSchema, pageQuerySchema, uuidPattern, type Transform } from '../../../../shared/schemas.ts';
 import { MESSAGES_PER_PAGE, WALLET_RULES } from '../../../../shared/catalog.ts';
 import { csrfIfSession, currentSeason, enforce, mustUser, requirePhase, requireUser } from '../auth/guards.ts';
 import { toMessageItem } from '../present.ts';
-import { EMPTY_ACCESS, getAccess } from '../billing/service.ts';
+import { getAccess } from '../billing/service.ts';
 import { assertCatalog, canView, findTreeBySlug } from '../trees/routes.ts';
 import { awardCapped } from '../wallet/service.ts';
 
@@ -49,38 +48,38 @@ export function registerMessageRoutes(router: RouterLike, deps: Deps) {
     const season = currentSeason(deps, req);
     const now = clock.now();
     if (tree.seasonId !== season.id) throw fail.forbidden('TREE_ARCHIVED', 'Bu ağaç geçmiş bir sezona ait; yeni mesaj kabul etmiyor.');
-    if (viewer?._id === tree.ownerId) throw fail.forbidden('OWN_TREE', 'Kendi ağacına mesaj bırakamazsın; bağlantını sevdiklerinle paylaş!');
+    // Herkes hesabıyla giriş yapar: misafir (hesapsız) ve adı gizli mesaj yoktur; her mesajın sahibi bellidir.
+    if (!viewer) throw fail.unauthenticated('Süs, mektup ve hediye bırakmak için giriş yap.');
+    if (viewer._id === tree.ownerId) throw fail.forbidden('OWN_TREE', 'Kendi ağacına mesaj bırakamazsın; bağlantını sevdiklerinle paylaş!');
     if (!tree.allowMessages) throw fail.forbidden('MESSAGES_CLOSED', 'Ağaç sahibi mesajları kapattı.');
-    if (viewer) enforce(viewer, 'message.send');
-    else if (!tree.allowGuests) throw fail.unauthenticated('Bu ağaca mesaj bırakmak için giriş yapmalısın.');
-    if (!viewer) await requireHuman(deps, input.turnstileToken, req.vg.clientIp);
+    enforce(viewer, 'message.send');
 
     const fingerprint = hmac(config.secrets.session, `fp:${req.vg.clientIp}`);
-    const perTree = limiter.hit(`msg-tree:${tree._id}:${viewer?._id ?? fingerprint}`, 5, HOUR);
+    const perTree = limiter.hit(`msg-tree:${tree._id}:${viewer._id}`, 5, HOUR);
     if (!perTree.allowed) throw fail.tooMany(perTree.retryAfterSec, 'Bu ağaca kısa sürede çok fazla mesaj bıraktın. Biraz sonra tekrar dene.');
-    const keys = [`fp:${fingerprint}`, ...(viewer ? [`user:${viewer._id}`] : [])];
+    const keys = [`fp:${fingerprint}`, `user:${viewer._id}`];
     if (await db.blocks.findOne({ ownerId: tree.ownerId, targetKey: { $in: keys } })) throw fail.forbidden('BLOCKED', 'Bu ağaca mesaj bırakamazsın.');
     if (tree.stats.messages >= MAX_MESSAGES_PER_TREE) throw fail.conflict('TREE_FULL', 'Bu ağaç bu sezon için doldu.');
 
-    const access = viewer ? await getAccess(db, viewer._id, now) : EMPTY_ACCESS;
+    const access = await getAccess(db, viewer._id, now);
     const isGift = input.kind === 'gift';
     const item = isGift ? assertCatalog(input.giftId ?? '', ['gift'], access) : assertCatalog(input.ornament.catalogId, ['ornament'], access);
     const messageId = newId();
     const decorationId = newId();
-    const senderName = input.anonymous ? null : viewer ? viewer.displayName : input.guestName?.trim() || 'Misafir';
+    const senderName = viewer.displayName;
     const transform = input.ornament.transform ?? autoPlace(messageId, isGift ? 'gift' : 'ornament');
     const createdAt = new Date(now);
     const unlockAt = new Date(season.unlockAt);
 
-    await db.decorations.insertOne({ _id: decorationId, treeId: tree._id, ownerId: tree.ownerId, senderId: viewer?._id ?? null, messageId, senderName, catalogId: item.id, kind: isGift ? 'gift' : 'ornament', transform, status: 'visible', createdAt });
+    await db.decorations.insertOne({ _id: decorationId, treeId: tree._id, ownerId: tree.ownerId, senderId: viewer._id, messageId, senderName, catalogId: item.id, kind: isGift ? 'gift' : 'ornament', transform, status: 'visible', createdAt });
     await db.messages.insertOne({
       _id: messageId,
       treeId: tree._id,
       ownerId: tree.ownerId,
-      senderId: viewer?._id ?? null,
+      senderId: viewer._id,
       senderName,
-      guest: !viewer,
-      anonymous: input.anonymous,
+      guest: false,
+      anonymous: false,
       kind: input.kind,
       giftId: isGift ? item.id : null,
       sealedContent: deps.sealer.seal(input.content, messageId),
@@ -94,7 +93,7 @@ export function registerMessageRoutes(router: RouterLike, deps: Deps) {
       createdAt,
     });
     await db.trees.updateOne({ _id: tree._id }, { $inc: { 'stats.messages': 1, 'stats.ornaments': 1, ...(isGift ? { 'stats.gifts': 1 } : {}) } });
-    if (viewer) await awardCapped(deps, viewer._id, 'message_sent', WALLET_RULES.messageSent, `sent:${messageId}`, WALLET_RULES.messageSentDailyCap);
+    await awardCapped(deps, viewer._id, 'message_sent', WALLET_RULES.messageSent, `sent:${messageId}`, WALLET_RULES.messageSentDailyCap);
     await awardCapped(deps, tree.ownerId, 'message_received', WALLET_RULES.messageReceived, `recv:${messageId}`, WALLET_RULES.messageReceivedDailyCap);
     send(res, 201, {
       id: messageId,

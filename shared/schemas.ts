@@ -98,7 +98,7 @@ export const treeCreateSchema = z
     privacy: privacySchema.default('unlisted'),
     allowMessages: z.boolean().default(true),
     allowOrnaments: z.boolean().default(true),
-    allowGuests: z.boolean().default(true),
+    allowGuests: z.boolean().optional(), // artık kullanılmıyor (herkes giriş yapar)
   })
   .strict();
 
@@ -149,8 +149,8 @@ export const messageCreateSchema = z
     kind: z.enum(['note', 'letter', 'gift']),
     giftId: z.string().min(3).max(64).regex(/^[a-z0-9_]+$/).optional(),
     content: z.string().trim().min(1, 'Boş bir mesaj gönderemezsin.').max(2000, 'Mektup en fazla 2000 karakter olabilir.').transform(stripControl),
-    anonymous: z.boolean(),
-    guestName: z.string().trim().max(32).transform(stripControl).optional(),
+    anonymous: z.boolean().optional(), // eski istemcilerle uyum; adı gizli mesaj yok, yok sayılır
+    guestName: z.string().trim().max(32).transform(stripControl).optional(), // eski istemcilerle uyum; yok sayılır
     ornament: z.object({ catalogId, transform: transformSchema.optional() }).strict(),
     turnstileToken: z.string().max(4096).optional(),
   })

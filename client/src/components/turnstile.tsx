@@ -1,5 +1,5 @@
-// Formlar için insan doğrulaması (giriş, kayıt, şifre sıfırlama, misafir mektubu).
-// Görünmez çalışır; belirteç tek kullanımlıktır, her gönderimden sonra reset() ile yenilenir.
+// Formlar için insan doğrulaması (giriş, kayıt, şifre sıfırlama).
+// Görünür kutu olarak çalışır; belirteç tek kullanımlıktır, her gönderimden sonra reset() ile yenilenir.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PUBLIC } from '../lib/core.tsx';
 import { loadTurnstile, turnstileOptions } from '../lib/turnstile.ts';
@@ -19,7 +19,7 @@ export function useHumanCheck(action: string, active = true) {
       .then((ts) => {
         if (!alive || !box.current) return;
         widgetId.current = ts.render(box.current, {
-          ...turnstileOptions(PUBLIC.TURNSTILE_SITE_KEY, action),
+          ...turnstileOptions(PUBLIC.TURNSTILE_SITE_KEY, action, box.current),
           callback: (t: string) => { token.current = t; setState('idle'); for (const w of waiters.current.splice(0)) w(t); },
           'expired-callback': () => { token.current = ''; },
           'error-callback': () => { token.current = ''; },

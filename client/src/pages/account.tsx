@@ -67,7 +67,7 @@ export function Login() {
     } catch (err) { setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
-    <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to="/register" className="btn btn--link">Kayıt ol</Link></>}>
+    <AuthCard eyebrow="HESAP / GİRİŞ" title="Tekrar hoş geldin." intro="Ağacın seni bekliyor." foot={<>Hesabın yok mu? <Link to={nextPath(search) === '/dashboard' ? '/register' : `/register?next=${encodeURIComponent(nextPath(search))}`} className="btn btn--link">Kayıt ol</Link></>}>
       <GoogleOption next={nextPath(search)} verb="giriş" />
       <form className="stack" onSubmit={submit} noValidate>
         {error && <div className="alert alert--error" role="alert">{error}</div>}
@@ -83,6 +83,8 @@ export function Login() {
 export function Register() {
   useTitle('Kayıt ol');
   const { set } = useSession();
+  const { search } = useLocation();
+  const next = new URLSearchParams(search).has('next') ? nextPath(search) : '/trees/new?welcome=1';
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -93,12 +95,12 @@ export function Register() {
     setBusy(true); setErrors({}); setError('');
     try {
       set(await api<SessionPayload>('POST', '/auth/register', await human.withToken({ displayName: f.get('displayName'), email: f.get('email'), password: f.get('password'), acceptTerms: f.get('terms') === 'on', ageConfirmed: f.get('age') === 'on' })));
-      navigate('/trees/new?welcome=1', true);
+      navigate(next, true);
     } catch (err) { setErrors(fieldErrors(err)); setError(errorText(err)); human.reset(); } finally { setBusy(false); }
   }
   return (
-    <AuthCard eyebrow="HESAP / KAYIT" title="Ağacını kur." intro="Bir dakikadan kısa sürer." foot={<>Zaten hesabın var mı? <Link to="/login" className="btn btn--link">Giriş yap</Link></>}>
-      <GoogleOption next="/trees/new?welcome=1" verb="kayıt" />
+    <AuthCard eyebrow="HESAP / KAYIT" title="Ağacını kur." intro="Bir dakikadan kısa sürer." foot={<>Zaten hesabın var mı? <Link to={next === '/trees/new?welcome=1' ? '/login' : `/login?next=${encodeURIComponent(next)}`} className="btn btn--link">Giriş yap</Link></>}>
+      <GoogleOption next={next} verb="kayıt" />
       <form className="stack" onSubmit={submit} noValidate>
         {error && !Object.keys(errors).length && <div className="alert alert--error" role="alert">{error}</div>}
         <Field label="Görünen ad" error={errors.displayName} hint="Mesajlarında bu ad görünür."><input className="input" name="displayName" autoComplete="nickname" required maxLength={32} placeholder="Adın ya da takma adın" /></Field>

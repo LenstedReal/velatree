@@ -5,7 +5,7 @@ Yürürlük tarihi: 29 Kasım 2026
 {{APP_NAME}} olarak gizliliğini ciddiye alıyoruz. Bu politika hangi verileri neden işlediğimizi, nerede sakladığımızı ve haklarını açıklar. Türkiye'deki kullanıcılar için ayrıntılı bilgi [KVKK Aydınlatma Metni](/legal/kvkk)'nde yer alır.
 
 ## 1. Veri sorumlusu
-{{LEGAL_NAME}} · {{LEGAL_ADDRESS}} · {{LEGAL_EMAIL}}
+{{IDENTITY}} ({{APP_NAME}} hizmetinin işletmecisi)
 
 ## 2. Topladığımız veriler
 - **Hesap verileri:** e-posta adresi, görünen ad, herkese açık **kullanıcı adı**, seçtiğin avatar, şifrenin tek yönlü özeti (Argon2id; şifrenin kendisini asla saklamayız), e-posta doğrulama durumu, kayıt ve son giriş tarihleri, kabul ettiğin koşulların sürümü.

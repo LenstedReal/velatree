@@ -30,14 +30,15 @@ export function loadTurnstile(timeoutMs = 15_000): Promise<TurnstileApi> {
   return window.__vgtTurnstile;
 }
 
-/** Görünmez çalışır; yalnızca gerçekten gerekirse tek dokunuşluk kutu gösterir. */
-export const turnstileOptions = (sitekey: string, action: string) => ({
+/** Görünür doğrulama kutusu: Cloudflare çoğu ziyaretçiyi kendiliğinden doğrular ("Başarılı!"), gerekirse tek dokunuş ister.
+ *  Dar yerlerde (300 pikselden ince) kompakt boyut kullanılır ki kutu taşmasın. */
+export const turnstileOptions = (sitekey: string, action: string, el?: HTMLElement | null) => ({
   sitekey,
   action,
   theme: 'dark',
   language: 'tr',
-  appearance: 'interaction-only',
-  size: 'flexible',
+  appearance: 'always',
+  size: el && el.clientWidth > 0 && el.clientWidth < 300 ? 'compact' : 'flexible',
   retry: 'auto',
   'refresh-expired': 'auto',
 });
@@ -52,7 +53,7 @@ export async function passGate(
   const token = await new Promise<string>((resolve, reject) => {
     let errors = 0;
     const id = ts.render(container, {
-      ...turnstileOptions(sitekey, 'enter'),
+      ...turnstileOptions(sitekey, 'enter', container),
       callback: (t: string) => { hooks.interactive?.(false); resolve(t); },
       'before-interactive-callback': () => hooks.interactive?.(true),
       'error-callback': () => { if (++errors >= 4) reject(new Error('turnstile_error')); },

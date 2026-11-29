@@ -3,7 +3,7 @@
 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") madde 10 uyarınca hazırlanmıştır.
 
 ## 1. Veri sorumlusu
-{{LEGAL_NAME}} · {{LEGAL_ADDRESS}} · {{KVKK_EMAIL}}
+{{KVKK_IDENTITY}} ({{APP_NAME}} hizmetinin işletmecisi)
 
 ## 2. İşlenen kişisel veri kategorileri
 - **Kimlik ve iletişim:** görünen ad, kullanıcı adı, e-posta adresi.

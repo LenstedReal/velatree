@@ -75,7 +75,7 @@ export function Landing() {
         <div className="steps">
           {[
             ['01 · KUR', 'Ağacını kur', 'Ağaç modelini, sahneyi ve tepe süsünü seç. Gizliliğini sen belirle: herkese açık, bağlantıyla ya da özel.'],
-            ['02 · PAYLAŞ', 'Bağlantını paylaş', 'Tek bağlantı yeter. Arkadaşların ağacına süs asar, anonim ya da isimli not ve mektup bırakır.'],
+            ['02 · PAYLAŞ', 'Bağlantını paylaş', 'Tek bağlantı yeter. Arkadaşların ücretsiz hesaplarıyla giriş yapıp ağacına süs asar, not, mektup ve hediye bırakır.'],
             ['03 · AÇ', 'Yılbaşında aç', 'Mektuplar mühürlü bekler. 1 Ocak 00:00’da mühürler kırılır, zarflar tek tek açılır.'],
           ].map(([n, t, d]) => (
             <article key={n} className="step glass card--hover"><span className="step__n">{n}</span><h3>{t}</h3><p>{d}</p></article>
@@ -151,7 +151,7 @@ export function Landing() {
         <h2 className="h2" style={{ margin: '12px 0 18px' }}>Merak ettiklerin</h2>
         {[
           ['Mektupları 1 Ocak’tan önce okuyabilir miyim?', 'Hayır, kimse okuyamaz, sen de. Mektuplar yılbaşı gecesi 00:00’da (İstanbul saatiyle) hep birlikte açılır.'],
-          ['Mesaj bırakmak için hesap gerekiyor mu?', 'Ağaç sahibi izin verdiyse misafir olarak anonim ya da adını yazarak bırakabilirsin. Hesabınla bırakırsan adın doğrulanmış görünür.'],
+          ['Mesaj bırakmak için hesap gerekiyor mu?', 'Evet. Herkes ücretsiz bir hesapla giriş yapar; böylece her mektubun kimden geldiği bellidir ve ağaçlar güvende kalır. Kayıt bir dakikadan kısa sürer.'],
           ['Ağacım kimlere görünür?', 'Herkese açık ağaçlar Keşfet’te listelenebilir. “Bağlantıyla” seçeneğinde yalnızca bağlantıyı bilenler görür. Özel ağacı yalnızca sen görürsün.'],
           ['Rahatsız edici bir mesaj gelirse?', 'Mesajı gizleyebilir, silebilir, raporlayabilir ve göndereni engelleyebilirsin. Engellenen kişi ağaçlarına yeniden mesaj bırakamaz.'],
           ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeleri güvenli ödeme ortağımız Dodo Payments alır.'],
@@ -213,7 +213,7 @@ export function Top100() {
               <li key={t.id}>
                 <span className="ranking__n mono">#{i + 4}</span>
                 <span className="ranking__art"><ItemThumb id={t.sceneId} alt="" scene /></span>
-                <Link to={`/t/${t.slug}`} className="ranking__title"><b>{t.title}</b><small className="muted">{t.owner?.displayName ?? 'Anonim'}</small></Link>
+                <Link to={`/t/${t.slug}`} className="ranking__title"><b>{t.title}</b><small className="muted">{t.owner?.displayName ?? ''}</small></Link>
                 <span className="tree-card__stats"><span>✦ {t.stats.ornaments}</span><span>◉ {t.stats.views}</span></span>
               </li>
             ))}
@@ -257,15 +257,22 @@ const DOCS: Record<string, { title: string; body: string }> = {
   retention: { title: 'Veri Saklama ve Silme', body: retention },
 };
 
+// İşletmeci kimliği: marka adı (varsayılan LenstedReal) ve iletişim e-postası. Adres isteğe bağlıdır;
+// verilmediyse sayfalarda hiç görünmez (yer tutucu yazı da çıkmaz).
+const identity = (email: string) => [PUBLIC.LEGAL_NAME || 'LenstedReal', PUBLIC.LEGAL_ADDRESS, email].filter(Boolean).join(' · ');
+
 function fill(text: string) {
+  const legalEmail = PUBLIC.LEGAL_EMAIL || PUBLIC.SUPPORT_EMAIL;
+  const kvkkEmail = PUBLIC.KVKK_EMAIL || PUBLIC.SUPPORT_EMAIL;
   const v: Record<string, string> = {
     APP_NAME: PUBLIC.APP_NAME,
     APP_URL: PUBLIC.APP_URL,
-    LEGAL_NAME: PUBLIC.LEGAL_NAME || `${PUBLIC.APP_NAME} işletmecisi`,
-    LEGAL_ADDRESS: PUBLIC.LEGAL_ADDRESS || '[Adres yayından önce eklenecek]',
-    LEGAL_EMAIL: PUBLIC.LEGAL_EMAIL || PUBLIC.SUPPORT_EMAIL,
-    KVKK_EMAIL: PUBLIC.KVKK_EMAIL || PUBLIC.SUPPORT_EMAIL,
+    LEGAL_NAME: PUBLIC.LEGAL_NAME || 'LenstedReal',
+    LEGAL_EMAIL: legalEmail,
+    KVKK_EMAIL: kvkkEmail,
     SUPPORT_EMAIL: PUBLIC.SUPPORT_EMAIL,
+    IDENTITY: identity(legalEmail),
+    KVKK_IDENTITY: identity(kvkkEmail),
   };
   return text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => v[k] ?? '');
 }

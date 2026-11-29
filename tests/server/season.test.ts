@@ -65,12 +65,13 @@ describe('Sezon kapısı API’de', () => {
     const t = await owner.post('/api/v1/trees', { ...BASE_TREE, title: 'Aralık' });
     assert.equal(t.status, 201);
     const slug = t.json.tree.slug;
-    const sent = await app.client().post(`/api/v1/trees/${slug}/messages`, { kind: 'note', content: 'Mutlu yıllar!', anonymous: true, ornament: { catalogId: 'orn_star_mini' } });
+    const friend = await registerVerified(app, 'dost@ornek.com', 'Dost');
+    const sent = await friend.post(`/api/v1/trees/${slug}/messages`, { kind: 'note', content: 'Mutlu yıllar!', ornament: { catalogId: 'orn_star_mini' } });
     assert.equal(sent.status, 201);
 
     app.clock.set(at('2027-01-02T10:00:00+03:00'));
     await owner.post('/api/v1/auth/login', { email: 'sezon@ornek.com', password: PASSWORD });
-    const late = await app.client().post(`/api/v1/trees/${slug}/messages`, { kind: 'note', content: 'Geç kaldım', anonymous: true, ornament: { catalogId: 'orn_star_mini' } });
+    const late = await friend.post(`/api/v1/trees/${slug}/messages`, { kind: 'note', content: 'Geç kaldım', ornament: { catalogId: 'orn_star_mini' } });
     assert.equal(late.status, 403);
     assert.equal(late.json.error.code, 'SEASON_REVEAL');
     assert.equal((await owner.post('/api/v1/trees', { ...BASE_TREE, title: 'Ocak' })).json.error.code, 'SEASON_REVEAL');

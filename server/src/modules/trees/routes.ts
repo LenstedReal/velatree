@@ -56,7 +56,7 @@ export function viewerInfo(deps: Deps, req: Req, tree: TreeDoc): TreeViewer {
   let reason: string | null = null;
   if (season.phase !== 'open' || tree.seasonId !== season.id) reason = season.phase === 'reveal' ? 'Mektuplar açıldı; bu sezon yeni mesaj kabul edilmiyor.' : 'Bu ağaç geçmiş bir sezona ait.';
   else if (!tree.allowMessages) reason = 'Ağaç sahibi mesajları kapattı.';
-  else if (!viewer && !tree.allowGuests) reason = 'Bu ağaca mesaj bırakmak için giriş yapmalısın.';
+  else if (!viewer) reason = 'Süs, mektup ve hediye bırakmak için giriş yap.';
   else if (viewer && !viewer.emailVerifiedAt) reason = 'Mesaj bırakmak için önce e-posta adresini doğrula.';
   return { isOwner, canMessage: !reason, reason };
 }
@@ -121,7 +121,7 @@ export function registerTreeRoutes(router: RouterLike, deps: Deps) {
       privacy: input.privacy,
       allowMessages: input.allowMessages,
       allowOrnaments: input.allowOrnaments,
-      allowGuests: input.allowGuests,
+      allowGuests: false, // misafir (hesapsız) mesaj yok; alan eski kayıtlarla uyum için duruyor
       seasonId: season.id,
       releaseAt: new Date(season.unlockAt),
       revision: 1,
@@ -172,7 +172,7 @@ export function registerTreeRoutes(router: RouterLike, deps: Deps) {
     if (input.sceneId) assertCatalog(input.sceneId, ['scene'], access);
     if (input.topperId) assertCatalog(input.topperId, ['topper'], access);
     if (input.privacy === 'public') enforce(user, 'tree.public');
-    const { expectedRevision, ...changes } = input;
+    const { expectedRevision, allowGuests: _ignored, ...changes } = input;
     const updated = await db.trees.findOneAndUpdate({ _id: tree._id, ownerId: user._id, revision: expectedRevision }, { $set: { ...changes, updatedAt: clock.date() }, $inc: { revision: 1 } });
     if (!updated) throw fail.conflict('REVISION_CONFLICT', 'Ağaç başka bir sekmede değişti. Son hali yüklendi; tekrar dene.', { currentRevision: tree.revision });
     send(res, 200, { tree: toTreeDetail(updated, user) });

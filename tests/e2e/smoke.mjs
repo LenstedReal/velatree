@@ -1,7 +1,8 @@
 // Uçtan uca tarayıcı testi (Playwright + gerçek Express sunucusu, bellek veritabanı, gerçek 3D motor):
 //  1) Sezon AÇIK: yükleme ekranı → kayıt → doğrulama → ağaç kurma (3D önizleme) → 3D düzenleyicide
-//     süs asma + ışık seçme + otomatik kayıt → ağaç sayfası → misafir (mobil, dokunmatik) ağaçta yer
-//     seçerek mektup ve hediye bırakır → sahip gelen kutusunda mühürlü görür (içerik sızmaz) →
+//     süs asma + ışık seçme + otomatik kayıt → ağaç sayfası → ziyaretçi (mobil, dokunmatik) giriş düğmesini
+//     görür, hesap açıp doğrular, ağaçta yer seçerek mektup ve hediye bırakır → sahip gelen kutusunda
+//     mühürlü görür (içerik sızmaz) →
 //     cüzdan günlük hediye → Pırıl → arkadaş ekleme → Top 100 / Keşfet / Premium / yasal.
 //  2) Sezon MÜHÜR AÇIK (reveal): şerit görünür, ziyaretçi yeni mesaj bırakamaz.
 //  3) Sezon KAPALI: site "dinleniyor" sayfasını gösterir ve oturum/sağlık uçlarını HİÇ çağırmaz.
@@ -176,13 +177,31 @@ try {
     await page.screenshot({ path: `${shots}/06-agac-sayfasi-sahip.png` });
   });
 
-  await step('misafir (mobil dokunmatik) ağaçta yer seçerek mektup bırakır', async () => {
+  await step('ziyaretçi (mobil dokunmatik) hesap açıp ağaçta yer seçerek mektup bırakır', async () => {
     const m = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const g = await m.newPage();
     watch(g);
     await g.goto(treeUrl);
     await booted(g);
     await g.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    // Giriş yapmayan mesaj bırakamaz: önce hesap açılır, sonra aynı ağaca dönülür
+    await g.getByRole('link', { name: /Giriş yap, süs ve mektup bırak/ }).waitFor();
+    await g.getByRole('link', { name: 'Ücretsiz hesap aç' }).click();
+    await g.waitForURL(/\/register\?next=/);
+    await g.fill('input[name=displayName]', 'Deniz Kaya');
+    await g.fill('input[name=email]', 'deniz@ornek.com');
+    await g.fill('input[name=password]', 'kuzey-isigi-2026');
+    await g.check('input[name=terms]');
+    await g.check('input[name=age]');
+    await g.click('button[type=submit]');
+    await g.waitForURL(treeUrl);
+    const outbox = await (await fetch(`${BASE}/api/v1/dev/outbox`)).json();
+    const verify = outbox.items.find((x) => x.tag === 'verify_email').links.find((l) => l.includes('token='));
+    await g.goto(verify.replace(/^https?:\/\/[^/]+/, BASE));
+    await booted(g);
+    await g.getByText('E-postan doğrulandı').waitFor();
+    await g.goto(treeUrl);
+    await booted(g);
     await stageReady(g);
     await g.waitForTimeout(2500);
     await g.screenshot({ path: `${shots}/07-mobil-agac.png` });
@@ -198,7 +217,6 @@ try {
     await g.getByRole('button', { name: 'Burası ✓' }).click();
     await g.getByText('Yeri seçildi ✓').waitFor();
     await g.fill('textarea', 'Yeni yılın ışıkla dolsun Elif! Bu mektubu 1 Ocak gecesi açacaksın.');
-    await g.fill('input[maxlength="32"]', 'Deniz');
     await g.screenshot({ path: `${shots}/09-mobil-mektup.png` });
     await g.getByRole('button', { name: /Mühürle ve as/ }).click();
     await g.getByText('Mühürlendi ✦').waitFor();
@@ -225,7 +243,7 @@ try {
   await step('sahip gelen kutusunda mühürlü mektup ve hediyeyi görür; içerik sızmaz', async () => {
     await page.goto(`${treeUrl}/inbox`);
     await booted(page);
-    await page.getByText('Deniz · misafir').first().waitFor();
+    await page.getByText('Deniz Kaya').first().waitFor();
     await page.getByText(/Hediye · Şapka Kutusu/).waitFor();
     const html = await page.content();
     if (html.includes('ışıkla dolsun') || html.includes('sıcacık bir atkı')) throw new Error('mühürlü içerik sayfada görünmemeli');
@@ -258,8 +276,8 @@ try {
     await o.goto(`${BASE}/register`);
     await booted(o);
     await o.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
-    await o.fill('input[name=displayName]', 'Deniz Kaya');
-    await o.fill('input[name=email]', 'deniz@ornek.com');
+    await o.fill('input[name=displayName]', 'Mert Ak');
+    await o.fill('input[name=email]', 'mert@ornek.com');
     await o.fill('input[name=password]', 'kuzey-isigi-2026');
     await o.check('input[name=terms]');
     await o.check('input[name=age]');

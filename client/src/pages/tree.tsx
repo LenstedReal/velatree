@@ -9,7 +9,6 @@ import { Button, Countdown, EmptyState, Envelope, ErrorState, Field, GiftBox, Mo
 import { TreeStage } from '../components/stage.tsx';
 import { ItemGrid, ItemThumb } from '../components/catalog.tsx';
 import { UnlockDialog } from '../components/unlock.tsx';
-import { useHumanCheck } from '../components/turnstile.tsx';
 import type { TreeViewer, ViewerItem, ViewerState, ItemKind } from '../engine/viewer.ts';
 
 interface TreeResponse { tree: TreeDetail; viewer: ViewerInfo; layout: { revision: number; items: LayoutItem[] }; character: TreeCharacter }
@@ -152,9 +151,18 @@ export function TreePage({ slug }: { slug: string }) {
                   </div>
                 ) : (
                   <div className="row">
-                    <button className="btn btn--gold btn--lg" disabled={!info.canMessage} onClick={() => setComposer({ kind: 'note' })}>✦ Süs ve mektup bırak</button>
-                    <button className="btn btn--secondary btn--lg" disabled={!info.canMessage} onClick={() => setComposer({ kind: 'gift' })}>🎁 Hediye bırak</button>
-                    {!info.canMessage && info.reason && <span className="glass tree-view__reason">{info.reason} {!session?.user && <Link to={`/login?next=/t/${t.slug}`}>Giriş yap</Link>}</span>}
+                    {session?.user ? (
+                      <>
+                        <button className="btn btn--gold btn--lg" disabled={!info.canMessage} onClick={() => setComposer({ kind: 'note' })}>✦ Süs ve mektup bırak</button>
+                        <button className="btn btn--secondary btn--lg" disabled={!info.canMessage} onClick={() => setComposer({ kind: 'gift' })}>🎁 Hediye bırak</button>
+                        {!info.canMessage && info.reason && <span className="glass tree-view__reason">{info.reason}</span>}
+                      </>
+                    ) : (
+                      <>
+                        <Link className="btn btn--gold btn--lg" to={`/login?next=${encodeURIComponent(`/t/${t.slug}`)}`}>✦ Giriş yap, süs ve mektup bırak</Link>
+                        <Link className="btn btn--secondary btn--lg" to={`/register?next=${encodeURIComponent(`/t/${t.slug}`)}`}>Ücretsiz hesap aç</Link>
+                      </>
+                    )}
                   </div>
                 )}
                 <div className="row tree-view__tools">
@@ -244,15 +252,12 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
   const [itemId, setItemId] = useState(initialKind === 'gift' ? 'gift_box_ruby' : 'orn_bauble_ruby');
   const [transform, setTransform] = useState<Transform | null>(null);
   const [content, setContent] = useState('');
-  const [anonymous, setAnonymous] = useState(false);
-  const [guestName, setGuestName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState<CatalogItem | null>(null);
   const [result, setResult] = useState<{ unlockAt: string } | null>(null);
   const isGift = kind === 'gift';
   const max = kind === 'note' ? 280 : kind === 'gift' ? 500 : 2000;
-  const human = useHumanCheck('message', !session?.user); // misafirler için kısa kontrol
 
   async function choose(item: CatalogItem, usable: boolean) {
     if (!usable) { setLocked(item); return; }
@@ -265,20 +270,19 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const body = await human.withToken({
-        kind, content, anonymous,
+      const body = {
+        kind, content,
         ...(isGift ? { giftId: itemId } : {}),
-        ...(!session?.user && !anonymous && guestName.trim() ? { guestName: guestName.trim() } : {}),
         ornament: { catalogId: itemId, ...(transform ? { transform } : {}) },
-      });
+      };
       const r = await api<{ id: string; unlockAt: string; ornament: PublicOrnament }>('POST', `/trees/${slug}/messages`, body);
       setResult({ unlockAt: r.unlockAt });
       onSent(r.ornament);
       setStep('sent');
-      if (session?.user) api('GET', '/session').then((s) => set(s as Parameters<typeof set>[0])).catch(() => {});
+      api('GET', '/session').then((s) => set(s as Parameters<typeof set>[0])).catch(() => {});
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'TREE_FULL' ? 'Bu ağaç bu sezon için doldu.' : errorText(err));
-    } finally { setBusy(false); human.reset(); }
+    } finally { setBusy(false); }
   }
 
   if (hidden) return null;
@@ -328,10 +332,7 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
             <Field label={isGift ? 'Hediye kartın' : kind === 'note' ? 'Notun' : 'Mektubun'} aside={<span className="mono" style={{ fontSize: 11 }}>{content.length}/{max}</span>}>
               <textarea className="textarea" value={content} onChange={(e) => setContent(e.target.value.slice(0, max))} required placeholder={isGift ? 'Bu kutunun içinde ne var? Bir ipucu ya da kısa bir dilek…' : 'Yeni yılda ona ne söylemek istersin?'} rows={kind === 'letter' ? 9 : 5} />
             </Field>
-            {!session?.user && !anonymous && <Field label="Adın (isteğe bağlı)" hint="Misafir olarak görünür."><input className="input" value={guestName} maxLength={32} onChange={(e) => setGuestName(e.target.value)} /></Field>}
-            <label className="row between"><span>Anonim gönder</span><span className="switch"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /><span /></span></label>
-            {human.widget}
-            <p className="field__hint" style={{ margin: 0 }}>Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. Mektubun mühürlenir ve 1 Ocak 00:00’a kadar kimse açamaz.{session?.user ? ' Gönderdiğin her mesaj sana kar tanesi kazandırır.' : ''}</p>
+            <p className="field__hint" style={{ margin: 0 }}>{session?.user ? `${session.user.displayName} adıyla gönderilir. ` : ''}Göndererek <Link to="/legal/community">Topluluk Kuralları</Link>’nı kabul edersin. Mektubun mühürlenir ve 1 Ocak 00:00’a kadar kimse açamaz. Gönderdiğin her mesaj sana kar tanesi kazandırır.</p>
             <Button busy={busy} className="btn btn--gold btn--block btn--lg" type="submit" disabled={!content.trim()}>Mühürle ve {isGift ? 'bırak' : 'as'}</Button>
           </form>
         )}
@@ -340,7 +341,7 @@ function Composer({ slug, initialKind, hidden, onPlace, onClose, onSent }: { slu
             {isGift ? <GiftBox open={false}><span /></GiftBox> : <Envelope open={false} seal="✦"> </Envelope>}
             <h2 className="h3">Mühürlendi ✦</h2>
             <p className="muted" style={{ margin: 0 }}>{isGift ? 'Hediyen ağacın dibinde.' : 'Süsün ağaçta parlıyor.'} {result ? `${formatDate(result.unlockAt)} anında açılacak` : 'Yılbaşında açılacak'} — o ana kadar kimse okuyamaz.</p>
-            {!session?.user && <div className="alert alert--info"><span>Kendi ağacını kurmak ister misin? <Link to="/register">Ücretsiz hesap aç</Link>, sen de mektup topla.</span></div>}
+            <div className="alert alert--info"><span>Kendi ağacını da kurmak ister misin? <Link to="/trees/new">Ağacını kur</Link>, sen de mektup topla.</span></div>
             <div className="row" style={{ justifyContent: 'center' }}>
               <button className="btn btn--primary" onClick={onClose}>Ağaca dön</button>
               <button className="btn btn--secondary" onClick={() => { setContent(''); setTransform(null); setStep(isGift ? 'item' : 'kind'); }}>Bir tane daha</button>

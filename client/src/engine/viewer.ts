@@ -4,7 +4,8 @@ import { CHARACTER, catalogItem, sceneById, type SceneItem } from '../../../shar
 import type { Transform } from '../../../shared/schemas.ts';
 import { AssetLibrary, type ModelAsset } from './assets.ts';
 import { detectQuality } from './caps.ts';
-import { OrbitControls } from './controls.ts';
+import { limitAt, OrbitControls, type CameraLimitMap } from './controls.ts';
+import cameraLimits from '../../../shared/camera-limits.json' with { type: 'json' };
 import { fromTRS, hexToLinear, invert, mat4, multiply, quatFromEuler, raySphere, rayTriangle, transformPoint, v3, type Mat4, type Ray, type Vec3 } from './math.ts';
 import { makeCamera, Renderer, type Camera, type QualityLevel } from './renderer.ts';
 import { createEntity, rigFromScene, type Entity, type ParticleKind, type PointLight, type World } from './world.ts';
@@ -48,6 +49,13 @@ export interface ViewerOptions {
 }
 
 const FOV = (38 * Math.PI) / 180;
+const LIMITS = cameraLimits as Record<string, CameraLimitMap>;
+/** Dikey (telefon) ekranda kamerayı geri çekmek yerine görüş açısını genişletir; böylece kamera kulübe
+ *  duvarlarından, evlerden ya da tepelerden geçmeden ağacın tamamı görünür. Yatay ekranda 38° sabit kalır. */
+export function fovFor(aspect: number): number {
+  if (aspect >= 0.8) return FOV;
+  return Math.min((68 * Math.PI) / 180, 2 * Math.atan((Math.tan(FOV / 2) * 0.8) / Math.max(aspect, 0.3)));
+}
 const PIRIL_POS: Vec3 = [1.55, 0, 0.62];
 const ORNAMENT_DISPLAY_SCALE = 1.45;
 
@@ -69,6 +77,7 @@ export class TreeViewer {
   private world: World;
   private state: ViewerState | null = null;
   private sceneAsset: ModelAsset | null = null;
+  private limitMap: CameraLimitMap | null = null;
   private treeAsset: ModelAsset | null = null;
   private itemEntities = new Map<string, Entity>();
   private character: Entity | null = null;
@@ -223,20 +232,24 @@ export class TreeViewer {
     this.world.particleColors = [l[0] ?? [1, 1, 1], l[1] ?? l[0] ?? [1, 1, 1], l[2] ?? l[0] ?? [1, 1, 1]];
     const c = rig.camera;
     const deg = Math.PI / 180;
+    this.limitMap = LIMITS[scene.id] ?? null;
+    this.controls.setLimitMap(this.limitMap);
     this.controls.configure({ min: c.min, max: c.max, minElev: c.minElev * deg, maxElev: c.maxElev * deg }, c.distance, c.yaw, c.target, this.opts.intro !== false);
-    this.controls.fitAspect(this.aspect, FOV);
+    this.controls.fitAspect(this.aspect, fovFor(this.aspect));
     this.renderer.fade = this.opts.intro === false ? 1 : 0;
   }
 
   private applyFocus(focus: 'tree' | 'character') {
     const deg = Math.PI / 180;
     if (focus === 'character') {
+      this.controls.setLimitMap(null); // tablo ağaç merkezine göre hesaplı; Pırıl yakın çekimde gerekmez
       this.controls.configure({ min: 0.9, max: 2.8, minElev: -6 * deg, maxElev: 38 * deg }, 1.55, -0.45, [PIRIL_POS[0], 0.32, PIRIL_POS[2]], false);
       this.controls.autoSpeed = 0.12;
     } else if (this.sceneAsset) {
       const c = this.world.rig.camera;
+      this.controls.setLimitMap(this.limitMap);
       this.controls.configure({ min: c.min, max: c.max, minElev: c.minElev * deg, maxElev: c.maxElev * deg }, c.distance, c.yaw, c.target, false);
-      this.controls.fitAspect(this.aspect, FOV);
+      this.controls.fitAspect(this.aspect, fovFor(this.aspect));
       this.controls.autoSpeed = 0.06;
     }
   }
@@ -475,7 +488,7 @@ export class TreeViewer {
     const h = Math.max(1, Math.round(c.clientHeight * dpr));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     this.renderer.resize(w, h);
-    this.controls.fitAspect(this.aspect, FOV);
+    this.controls.fitAspect(this.aspect, fovFor(this.aspect));
   }
 
   private loop = () => {
@@ -503,7 +516,7 @@ export class TreeViewer {
     const eye = this.controls.eye();
     const ground = this.world.rig.sky.kind === 'interior' ? 0.3 : 0.25;
     if (eye[1] < ground) eye[1] = ground;
-    this.camera = makeCamera(eye, this.controls.target, FOV, this.aspect);
+    this.camera = makeCamera(eye, this.controls.target, fovFor(this.aspect), this.aspect);
     if (this.hoverAt && !this.ghost && !this.controls.interacting) {
       const item = this.pickItem(this.hoverAt.x, this.hoverAt.y);
       if ((item?.uid ?? null) !== this.hoverItem) {
@@ -563,14 +576,20 @@ export class TreeViewer {
     this.controls.autoRotate = on;
   }
 
+  /** Ağaç merkezli çekimlerde bu yönde kameranın sahne nesnelerine girmeden gidebileceği en uzak mesafe. */
+  private safeDistance(yaw: number, elev: number): number {
+    return limitAt(this.limitMap, yaw, elev);
+  }
+
   /** Ekran görüntüsü: dikey 1080×1920 hikâye görseli (üst bilgi metniyle). */
   async snapshot(opts: { title: string; subtitle: string; footer: string; width?: number; height?: number }): Promise<Blob> {
     const w = opts.width ?? 1080, h = opts.height ?? 1920;
     const aspect = w / h;
-    const d = Math.max(5.2, 1.45 / (Math.tan(FOV / 2) * aspect) + 0.4);
+    const fov = fovFor(aspect);
     const yaw = this.controls.yaw;
+    const d = Math.min(Math.max(5.2, 1.45 / (Math.tan(fov / 2) * aspect) + 0.4), this.safeDistance(yaw, Math.asin(0.16)));
     const eye: Vec3 = [Math.sin(yaw) * d * 0.98, 1.15 + d * 0.16, Math.cos(yaw) * d * 0.98];
-    const cam = makeCamera(eye, [0, 1.25, 0], FOV, aspect);
+    const cam = makeCamera(eye, [0, 1.25, 0], fov, aspect);
     const time = (performance.now() - this.start) / 1000;
     const pixels = this.renderer.renderOffscreen(this.world, cam, time, w, h);
     const canvas = document.createElement('canvas');
@@ -612,13 +631,14 @@ export class TreeViewer {
   /** Geçerli görüşü kaplamasız olarak verilen boyutta çizer (küçük görsel, kahraman görseli). */
   async capture(w: number, h: number, type = 'image/webp', quality = 0.9, opts: { distanceScale?: number; elevation?: number } = {}): Promise<Blob> {
     const aspect = w / h;
-    const fit = 1.35 / (Math.tan(FOV / 2) * aspect) + 0.4;
-    const d = Math.max(this.controls.dist, fit) * (opts.distanceScale ?? 1);
+    const fov = fovFor(aspect);
+    const fit = 1.35 / (Math.tan(fov / 2) * aspect) + 0.4;
     const el = opts.elevation ?? this.controls.elev;
     const t = this.controls.target;
     const yaw = this.controls.yaw;
+    const d = Math.min(Math.max(this.controls.dist, fit) * (opts.distanceScale ?? 1), this.safeDistance(yaw, el));
     const eye: Vec3 = [t[0] + Math.sin(yaw) * Math.cos(el) * d, t[1] + Math.sin(el) * d, t[2] + Math.cos(yaw) * Math.cos(el) * d];
-    const cam = makeCamera(eye, t, FOV, aspect);
+    const cam = makeCamera(eye, t, fov, aspect);
     const pixels = this.renderer.renderOffscreen(this.world, cam, (performance.now() - this.start) / 1000, w, h);
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;

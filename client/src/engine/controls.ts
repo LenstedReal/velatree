@@ -4,6 +4,20 @@
 import { clamp, type Vec3 } from './math.ts';
 
 export interface OrbitLimits { min: number; max: number; minElev: number; maxElev: number }
+/** Sahneye özel güvenli mesafe tablosu (scripts/camera-limits.mjs üretir): satırlar yükseklik açısı (e0→e1, derece),
+ *  sütunlar 360°'lik yatay açı. Kamera bu mesafeden uzağa gidip duvar, şömine, ev ya da tepe içine girmez. */
+export interface CameraLimitMap { e0: number; e1: number; rows: number; cols: number; d: number[] }
+
+/** Bu yöndeki en uzak güvenli kamera mesafesi; tablo yoksa sınırsız. Komşu örneklerin en küçüğü alınır (temkinli). */
+export function limitAt(m: CameraLimitMap | null, yaw: number, elev: number): number {
+  if (!m) return Infinity;
+  const turn = (((yaw / (Math.PI * 2)) % 1) + 1) % 1;
+  const i0 = Math.floor(turn * m.cols) % m.cols, i1 = (i0 + 1) % m.cols;
+  const f = clamp(((elev * 180) / Math.PI - m.e0) / (m.e1 - m.e0), 0, 1) * (m.rows - 1);
+  const j0 = Math.floor(f), j1 = Math.min(m.rows - 1, j0 + 1);
+  const at = (i: number, j: number) => m.d[j * m.cols + i] ?? Infinity;
+  return Math.min(at(i0, j0), at(i1, j0), at(i0, j1), at(i1, j1));
+}
 
 export interface ControlEvents {
   tap(x: number, y: number, pointerType: string): void;
@@ -26,6 +40,9 @@ export class OrbitControls {
   private lastInteract = 0;
   private intro: { from: { yaw: number; elev: number; dist: number }; start: number; dur: number } | null = null;
   limits: OrbitLimits = { min: 2.4, max: 7.2, minElev: -0.07, maxElev: 0.7 };
+  private limitMap: CameraLimitMap | null = null;
+  /** Engellere göre yumuşatılmış en uzak mesafe (engel yaklaşınca hemen kısalır, uzaklaşınca yavaşça açılır). */
+  private reach = Infinity;
   autoRotate = true;
   autoSpeed = 0.06;
   captureWheel = false;
@@ -167,7 +184,23 @@ export class OrbitControls {
     return this.pointers.size > 0;
   }
 
+  setLimitMap(map: CameraLimitMap | null) {
+    this.limitMap = map;
+    this.reach = Infinity;
+  }
+
+  maxDistanceAt(yaw: number, elev: number): number {
+    return limitAt(this.limitMap, yaw, elev);
+  }
+
   update(dt: number) {
+    this.step(dt);
+    const lim = this.maxDistanceAt(this.yaw, this.elev);
+    if (!Number.isFinite(lim) || lim < this.reach) this.reach = lim;
+    else this.reach += (lim - this.reach) * Math.min(1, dt * 2.5);
+  }
+
+  private step(dt: number) {
     const now = performance.now();
     if (this.intro) {
       const t = clamp((now - this.intro.start) / this.intro.dur, 0, 1);
@@ -191,9 +224,15 @@ export class OrbitControls {
     this.dist += (this.goal.dist - this.dist) * k;
   }
 
+  /** Kameranın gerçekte durduğu mesafe: istenen mesafe, sahne nesnelerine girmeyecek kadar kısaltılır. */
+  get viewDistance(): number {
+    return Math.min(this.dist, this.reach, this.maxDistanceAt(this.yaw, this.elev) + 0.05);
+  }
+
   eye(): Vec3 {
     const c = Math.cos(this.elev);
-    return [this.target[0] + Math.sin(this.yaw) * c * this.dist, this.target[1] + Math.sin(this.elev) * this.dist, this.target[2] + Math.cos(this.yaw) * c * this.dist];
+    const d = this.viewDistance;
+    return [this.target[0] + Math.sin(this.yaw) * c * d, this.target[1] + Math.sin(this.elev) * d, this.target[2] + Math.cos(this.yaw) * c * d];
   }
 
   dispose() {

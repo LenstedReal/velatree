@@ -34,6 +34,7 @@ const DAY = 86_400_000;
   const countEl = document.getElementById('boot-count') as HTMLElement;
   const checkEl = document.getElementById('boot-check') as HTMLElement;
   const widgetEl = document.getElementById('boot-widget') as HTMLElement;
+  const checkText = document.getElementById('boot-check-text') as HTMLElement;
   const errorEl = document.getElementById('boot-error') as HTMLElement;
   const retry = document.getElementById('boot-retry') as HTMLButtonElement;
   const startedAt = performance.now();
@@ -73,7 +74,8 @@ const DAY = 86_400_000;
   }
   retry.addEventListener('click', () => location.reload());
 
-  // ── Giriş kapısı (Turnstile): sunucu uyanırken aynı anda yapılır ──
+  // ── Giriş kapısı (Turnstile): sunucu uyanırken aynı anda yapılır. Doğrulama kutusu görünür;
+  //    geçen ziyaretçi 12 saat boyunca açılışta yeniden sorulmaz (imzalı çerez). ──
   let gateStarted = false;
   let resolveGate!: () => void;
   const gate = new Promise<void>((r) => (resolveGate = r));
@@ -81,19 +83,23 @@ const DAY = 86_400_000;
     if (gateStarted) return;
     gateStarted = true;
     if (!sitekey) { showError('Kısa bir bakım yapıyoruz. Birazdan tekrar dener misin?'); return; }
+    checkEl.classList.add('is-on');
+    say('Kısa bir güvenlik kontrolü…', true);
     passGate(widgetEl, sitekey, {
       interactive(on) {
-        checkEl.classList.toggle('is-on', on);
-        if (on) say('Bir dokunuşla devam edelim.', true);
-        else lineLocked = false;
+        if (on) checkText.textContent = 'Kutucuğa dokun, hemen devam edelim.';
       },
     })
       .then(() => {
-        checkEl.classList.remove('is-on');
-        lineLocked = false;
-        steps.gate.done = true;
-        sync();
-        resolveGate();
+        checkText.textContent = 'Teşekkürler, devam ediyoruz ✓';
+        // "Başarılı!" kısa bir an görünsün, sonra açılış sürer
+        setTimeout(() => {
+          checkEl.classList.remove('is-on');
+          lineLocked = false;
+          steps.gate.done = true;
+          sync();
+          resolveGate();
+        }, 800);
       })
       .catch(() => {
         checkEl.classList.remove('is-on');

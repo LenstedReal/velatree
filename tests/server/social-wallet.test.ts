@@ -97,7 +97,7 @@ describe(`Arkadaşlar, hediyeler, cüzdan ve Pırıl (${EXPRESS_KIND})`, () => {
     const t = await elif.post('/api/v1/trees', { ...BASE_TREE, title: 'Pırıl', privacy: 'unlisted' }).catch(() => null);
     void t;
     const trees = (await elif.get('/api/v1/trees/mine')).json.items;
-    const guest = app.client();
+    const guest = await registerVerified(app, 'pirilci@ornek.com', 'Pırılcı');
     for (let i = 0; c0.json.progress + i < 3; i++) {
       await guest.post(`/api/v1/trees/${trees[0].slug}/messages`, { kind: 'note', content: `not ${i}`, anonymous: true, ornament: { catalogId: 'orn_star_mini' } });
     }

@@ -39,9 +39,9 @@ Site bir **Cloudflare Worker**'ı olarak yayınlanır (`edge/site/wrangler.toml`
    gh variable set PUBLIC_TURNSTILE_SITE_KEY --body "<site anahtarı>"
    gh secret set TURNSTILE_SECRET_KEY        # gizli anahtar
    ```
-   Aynı gizli anahtarı Render'a da `TURNSTILE_SECRET_KEY` olarak gir (giriş, kayıt ve misafir mektupları sunucuda da doğrulanır). Açılış ekranı kontrolü görünmez yapar, gerekirse tek dokunuşluk kutu gösterir; geçen ziyaretçiye 12 saatlik imzalı çerez verilir, çerezsiz API istekleri Render'a hiç ulaşmaz.
+   Aynı gizli anahtarı Render'a da `TURNSTILE_SECRET_KEY` olarak gir (giriş, kayıt ve şifre sıfırlama sunucuda da doğrulanır). Doğrulama kutusu açılış ekranında ve giriş/kayıt/şifre formlarında görünür; Cloudflare çoğu ziyaretçiyi kendiliğinden doğrular ("Başarılı!"), gerekirse tek dokunuş ister. Geçen ziyaretçiye 12 saatlik imzalı çerez verilir (12 saat içinde açılışta tekrar sorulmaz); çerezsiz API istekleri Render'a hiç ulaşmaz.
 5. Render kurulunca `EDGE_SHARED_SECRET` ve `CRON_SECRET`'i GitHub'a aktar (2. adım, 3. madde). Üretimde Render yalnızca kenardan gelen istekleri kabul eder (sağlık yoklaması hariç); böylece Turnstile ve sezon takvimi atlanamaz.
-6. Görünür değerler GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME`, `PUBLIC_LEGAL_ADDRESS`, `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL`. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
+6. Hepsi isteğe bağlı görünür değerler, GitHub **Variables** olarak (`gh variable set AD --body "değer"`): `PUBLIC_LEGAL_NAME` (varsayılan **LenstedReal**), `PUBLIC_LEGAL_EMAIL`, `PUBLIC_KVKK_EMAIL`, `PUBLIC_SUPPORT_EMAIL` (varsayılan destek@lenstedreal.xyz). `PUBLIC_LEGAL_ADDRESS` boş bırakılırsa adres sayfalarda hiç görünmez. Sezon tarihlerinin varsayılanı doğrudur (24 Kasım – 31 Ocak, İstanbul saati).
 7. Kontrol: `https://velatree.lenstedreal.xyz/api/v1/season` → `"edge":true`. Siteyi aç: açılış ekranı Render'ı uyandırır (Render kurulmadıysa bekler). `https://velatree.lenstedreal.xyz/u/deneme.1234` gibi noktalı yollar da uygulamayı açmalı (tek sayfa uygulaması kipi).
 
 ## 4. Oracle Object Storage + varlık Worker'ı
@@ -101,7 +101,7 @@ Render'ın ücretsiz planı SMTP portlarını (25/465/587) kapatır; bu yüzden 
 - Hazırlık/demo için tek seferlik pencere: Render'da **ve** Cloudflare → Workers → velatree → Settings → Variables'ta `SEASON_OVERRIDE_OPENS_AT/UNLOCK_AT/CLOSES_AT` (üçü birlikte, ISO tarih).
 
 ## 9. Yayın öncesi kontrol listesi
-- [ ] `PUBLIC_LEGAL_NAME`, `PUBLIC_LEGAL_ADDRESS` dolu; politika metinlerini bir hukukçuya okut.
+- [ ] Politika metinlerinde işletmeci adı (LenstedReal) ve e-posta doğru; metinleri bir hukukçuya okutmak önerilir.
 - [ ] `/api/v1/season` kenardan yanıt veriyor; site açılıyor; kayıt + doğrulama e-postası çalışıyor.
 - [ ] Bir ağaç kur, başka bir cihazdan misafir mektubu ve hediye bırak; gelen kutusunda içerik görünmüyor.
 - [ ] `npm run dev -- --season=reveal` ile açılışı yerelde dene (zarf ve hediye animasyonları).

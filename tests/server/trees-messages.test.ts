@@ -11,7 +11,7 @@ describe('Ağaçlar, gizlilik, mesaj kilidi', () => {
 
   const base = { modelId: 'tree_nordic_fir', sceneId: 'aurora', topperId: 'topper_star_classic' };
 
-  test('uçtan uca: ağaç kur → misafir mektup bırakır → içerik 1 Ocak’a kadar hiçbir yanıtta yok → kilit açılır', async () => {
+  test('uçtan uca: ağaç kur → arkadaş (giriş yapmış) mektup bırakır → içerik 1 Ocak’a kadar hiçbir yanıtta yok → kilit açılır', async () => {
     const owner = await registerVerified(app, 'sahip@ornek.com', 'Sahip');
     const created = await owner.post('/api/v1/trees', { ...base, title: 'Kuzey Ağacım', privacy: 'unlisted' });
     assert.equal(created.status, 201);
@@ -31,10 +31,15 @@ describe('Ağaçlar, gizlilik, mesaj kilidi', () => {
     const stale = await owner.put(`/api/v1/trees/${id}/layout`, { expectedRevision: revision, items: [] });
     assert.equal(stale.status, 409, 'eski revizyonla kayıt çakışma vermeli');
 
-    const guest = app.client();
     const secret = 'Seni çok seviyorum, yeni yılın ışıkla dolsun!';
-    const sent = await guest.post(`/api/v1/trees/${slug}/messages`, { kind: 'letter', content: secret, anonymous: false, guestName: 'Can', ornament: { catalogId: 'orn_bauble_gold' } });
+    // Giriş yapmayan kimse mesaj bırakamaz (misafir ya da adı gizli mesaj yok).
+    const stranger = await app.client().post(`/api/v1/trees/${slug}/messages`, { kind: 'letter', content: secret, anonymous: true, guestName: 'Gizli', ornament: { catalogId: 'orn_bauble_gold' } });
+    assert.equal(stranger.status, 401);
+    assert.equal((await app.client().get(`/api/v1/trees/${slug}`)).json.viewer.canMessage, false);
+    const guest = await registerVerified(app, 'can@ornek.com', 'Can');
+    const sent = await guest.post(`/api/v1/trees/${slug}/messages`, { kind: 'letter', content: secret, anonymous: true, ornament: { catalogId: 'orn_bauble_gold' } });
     assert.equal(sent.status, 201);
+    assert.equal(sent.json.ornament.senderName, 'Can', '"anonim" isteği yok sayılır: gönderenin adı görünür');
     const messageId = sent.json.id;
 
     const pub = await guest.get(`/api/v1/trees/${slug}/ornaments`);
@@ -123,11 +128,11 @@ describe('Ağaçlar, gizlilik, mesaj kilidi', () => {
     assert.equal(own.json.error.code, 'OWN_TREE');
   });
 
-  test('notlar 280 karakteri aşamaz; misafir mesajlarında hız sınırı vardır', async () => {
+  test('notlar 280 karakteri aşamaz; aynı ağaca kısa sürede çok mesaj bırakılamaz', async () => {
     const owner = await registerVerified(app, 'hiz@ornek.com', 'Hız');
     const t = await owner.post('/api/v1/trees', { ...base, title: 'Hız', privacy: 'unlisted' });
     const slug = t.json.tree.slug;
-    const g = app.client();
+    const g = await registerVerified(app, 'hizli@ornek.com', 'Hızlı');
     const long = await g.post(`/api/v1/trees/${slug}/messages`, { kind: 'note', content: 'a'.repeat(300), anonymous: true, ornament: { catalogId: 'orn_star_mini' } });
     assert.equal(long.status, 400);
     const codes: number[] = [];

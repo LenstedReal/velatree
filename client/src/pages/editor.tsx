@@ -266,7 +266,6 @@ function EditorInner({ slug }: { slug: string }) {
                 <span className="field__hint">{PRIVACY[tree.privacy].hint}{tree.privacy === 'public' && !session?.user?.emailVerified ? ' Herkese açmak için e-postanı doğrulamalısın.' : ''}</span>
               </div>
               <label className="row between"><span>Mesajlara açık</span><span className="switch"><input type="checkbox" checked={tree.allowMessages} onChange={(e) => void patchTree({ allowMessages: e.target.checked })} /><span /></span></label>
-              <label className="row between"><span>Misafirler (hesapsız) bırakabilsin</span><span className="switch"><input type="checkbox" checked={tree.allowGuests} onChange={(e) => void patchTree({ allowGuests: e.target.checked })} /><span /></span></label>
               <DeleteTree tree={tree} />
             </div>
           )}

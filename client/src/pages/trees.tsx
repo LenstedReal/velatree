@@ -92,7 +92,6 @@ function CreateInner() {
   const [sceneId, setScene] = useState('aurora');
   const [topperId, setTopper] = useState('topper_star_classic');
   const [privacy, setPrivacy] = useState<Privacy>('unlisted');
-  const [allowGuests, setGuests] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState<CatalogItem | null>(null);
@@ -104,7 +103,7 @@ function CreateInner() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api<{ tree: TreeDetail }>('POST', '/trees', { title, modelId, sceneId, topperId, privacy, allowMessages: true, allowOrnaments: true, allowGuests });
+      const r = await api<{ tree: TreeDetail }>('POST', '/trees', { title, modelId, sceneId, topperId, privacy, allowMessages: true, allowOrnaments: true });
       navigate(`/t/${r.tree.slug}/edit?new=1`);
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'TREE_LIMIT' ? err.message : errorText(err));
@@ -130,7 +129,6 @@ function CreateInner() {
             <h2 className="h3">Gizlilik</h2>
             <div className="segmented segmented--wrap" role="group" aria-label="Gizlilik">{(Object.keys(PRIVACY) as Privacy[]).map((p) => <button key={p} type="button" aria-pressed={privacy === p} onClick={() => setPrivacy(p)}>{PRIVACY[p].label}</button>)}</div>
             <span className="field__hint">{PRIVACY[privacy].hint}{privacy === 'public' && !session!.user!.emailVerified ? ' Herkese açmak için e-postanı doğrulamalısın.' : ''}</span>
-            <label className="row between"><span>Misafirler (hesapsız) mesaj bırakabilsin</span><span className="switch"><input type="checkbox" checked={allowGuests} onChange={(e) => setGuests(e.target.checked)} /><span /></span></label>
           </section>
         </div>
       </div>

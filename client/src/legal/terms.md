@@ -61,4 +61,4 @@ Bu koşulları güncelleyebiliriz. Önemli değişiklikleri e-posta veya site i�
 Bu koşullar Türkiye Cumhuriyeti hukukuna tabidir. Tüketici uyuşmazlıklarında yerleşim yerindeki Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.
 
 ## 12. İletişim
-{{LEGAL_NAME}} · {{LEGAL_ADDRESS}} · {{LEGAL_EMAIL}}
+{{IDENTITY}}
