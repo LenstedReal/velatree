@@ -1,8 +1,11 @@
 # Yayın: Cloudflare Pages (site + /api kenar fonksiyonu), varlık Worker'ı (+ sezon cron'u) ve
 # isteğe bağlı Oracle Object Storage yüklemesi. Render, render.yaml ile kendi kendine dağıtır.
-# Gerekli GitHub gizlileri: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# İsteğe bağlı gizliler: OCI_NAMESPACE, OCI_REGION, OCI_BUCKET, OCI_ACCESS_KEY_ID, OCI_SECRET_ACCESS_KEY
-# Gerekli GitHub değişkenleri (Settings → Variables): PUBLIC_ASSETS_BASE_URL ve diğer PUBLIC_* değerleri
+# Her şey GitHub gizlileriyle yönetilir; yerel wrangler gerekmez (telefondan `gh secret set` yeter).
+#   Gerekli:         CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  → yoksa Cloudflare adımları uyarıyla atlanır
+#   Render sonrası:  EDGE_SHARED_SECRET (Render'dakiyle aynı)      → Pages kenar fonksiyonuna aktarılır
+#   Varlık Worker'ı: ORACLE_PAR_PREFIX ve/veya CRON_SECRET          → biri varsa Worker dağıtılır, gizliler aktarılır
+#   İsteğe bağlı:    OCI_NAMESPACE, OCI_REGION, OCI_BUCKET, OCI_ACCESS_KEY_ID, OCI_SECRET_ACCESS_KEY
+# Değişkenler (Settings → Variables): RENDER_API_ORIGIN (Render adresi farklıysa), PUBLIC_* değerleri
 name: Deploy
 on:
   push:
@@ -13,25 +16,44 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+env:
+  PAGES_PROJECT: velatree
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
-    env:
-      OCI_NAMESPACE: ${{ secrets.OCI_NAMESPACE }}
-      OCI_REGION: ${{ secrets.OCI_REGION }}
-      OCI_BUCKET: ${{ secrets.OCI_BUCKET }}
-      OCI_ACCESS_KEY_ID: ${{ secrets.OCI_ACCESS_KEY_ID }}
-      OCI_SECRET_ACCESS_KEY: ${{ secrets.OCI_SECRET_ACCESS_KEY }}
     steps:
+      # Gizli değerler adımlara yalnızca gerektiği yerde verilir (npm install betikleri görmez)
+      - name: Tanımlı gizlileri denetle
+        id: cfg
+        env:
+          HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_EDGE: ${{ secrets.EDGE_SHARED_SECRET != '' }}
+          HAS_WORKER: ${{ secrets.ORACLE_PAR_PREFIX != '' || secrets.CRON_SECRET != '' }}
+          HAS_OCI: ${{ secrets.OCI_BUCKET != '' }}
+        run: |
+          echo "cf=$HAS_CF" >> "$GITHUB_OUTPUT"
+          echo "edge=$HAS_EDGE" >> "$GITHUB_OUTPUT"
+          echo "worker=$HAS_WORKER" >> "$GITHUB_OUTPUT"
+          echo "oci=$HAS_OCI" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_CF" != "true" ]; then
+            echo "::warning title=Cloudflare kurulmadı::CLOUDFLARE_API_TOKEN ve CLOUDFLARE_ACCOUNT_ID gizlilerini ekleyince site yayına alınır (docs/DEPLOYMENT.md, 3. adım)."
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.18
       - run: npm install --no-audit --no-fund
       - name: Varlıkları Oracle Object Storage'a yükle (değişenler)
-        if: ${{ env.OCI_BUCKET != '' }}
+        if: steps.cfg.outputs.oci == 'true'
+        env:
+          OCI_NAMESPACE: ${{ secrets.OCI_NAMESPACE }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_BUCKET: ${{ secrets.OCI_BUCKET }}
+          OCI_ACCESS_KEY_ID: ${{ secrets.OCI_ACCESS_KEY_ID }}
+          OCI_SECRET_ACCESS_KEY: ${{ secrets.OCI_SECRET_ACCESS_KEY }}
         run: npm run assets:upload
       - name: İstemciyi derle
         env:
@@ -49,13 +71,46 @@ jobs:
           PUBLIC_KVKK_EMAIL: ${{ vars.PUBLIC_KVKK_EMAIL }}
           CF_PAGES_COMMIT_SHA: ${{ github.sha }}
         run: npm run build
+      - name: Cloudflare Pages projesi (ilk çalıştırmada oluşturulur)
+        if: steps.cfg.outputs.cf == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if npx wrangler@4 pages project list --json | grep -q "\"$PAGES_PROJECT\""; then
+            echo "Pages projesi hazır: $PAGES_PROJECT"
+          else
+            npx wrangler@4 pages project create "$PAGES_PROJECT" --production-branch main
+          fi
+      - name: Kenar fonksiyonu ayarları (Render adresi + paylaşılan gizli)
+        if: steps.cfg.outputs.cf == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RENDER_API_ORIGIN: ${{ vars.RENDER_API_ORIGIN || 'https://velatree-api.onrender.com' }}
+          EDGE_SHARED_SECRET: ${{ secrets.EDGE_SHARED_SECRET }}
+          HAS_EDGE: ${{ steps.cfg.outputs.edge }}
+        run: |
+          printf '%s' "$RENDER_API_ORIGIN" | npx wrangler@4 pages secret put RENDER_API_ORIGIN --project-name "$PAGES_PROJECT"
+          if [ "$HAS_EDGE" = "true" ]; then
+            printf '%s' "$EDGE_SHARED_SECRET" | npx wrangler@4 pages secret put EDGE_SHARED_SECRET --project-name "$PAGES_PROJECT"
+          else
+            echo "::notice title=Render bağlantısı bekleniyor::EDGE_SHARED_SECRET henüz yok; Render kurulunca aynı değeri GitHub gizlisi olarak ekle ve Deploy'u yeniden çalıştır."
+          fi
       - name: Cloudflare Pages (site + kenar fonksiyonu)
+        if: steps.cfg.outputs.cf == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 pages deploy dist/client --project-name velatree --branch main --commit-dirty=true
+        run: npx wrangler@4 pages deploy dist/client --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
       - name: Varlık Worker'ı + sezon zamanlayıcısı
+        if: steps.cfg.outputs.cf == 'true' && steps.cfg.outputs.worker == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 deploy --config edge/cloudflare/wrangler.toml
+          ORACLE_PAR_PREFIX: ${{ secrets.ORACLE_PAR_PREFIX }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          npx wrangler@4 deploy --config edge/cloudflare/wrangler.toml
+          if [ -n "$ORACLE_PAR_PREFIX" ]; then printf '%s' "$ORACLE_PAR_PREFIX" | npx wrangler@4 secret put ORACLE_PAR_PREFIX --config edge/cloudflare/wrangler.toml; fi
+          if [ -n "$CRON_SECRET" ]; then printf '%s' "$CRON_SECRET" | npx wrangler@4 secret put CRON_SECRET --config edge/cloudflare/wrangler.toml; fi

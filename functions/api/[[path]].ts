@@ -4,7 +4,7 @@
 //    kesilir; böylece sunucu ve veritabanı yıl boyu gereksiz yere çalışmaz.
 //  • Diğer istekler Render'daki Express API'ye aynı kökenden aktarılır (birinci taraf çerez,
 //    CORS yok). Gerçek istemci IP'si ve paylaşılan sır başlıkla iletilir.
-// Ortam değişkenleri (Pages → Settings → Variables): RENDER_API_ORIGIN, EDGE_SHARED_SECRET,
+// Ortam değişkenleri (Deploy iş akışı GitHub gizlilerinden aktarır): RENDER_API_ORIGIN, EDGE_SHARED_SECRET,
 // isteğe bağlı SEASON_* (Render'dakilerle aynı değerler).
 import { allowedWhenClosed, rulesFromEnv, seasonInfo, seasonState } from '../../shared/season.ts';
 
