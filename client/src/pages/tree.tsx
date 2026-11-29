@@ -70,7 +70,7 @@ export function TreePage({ slug }: { slug: string }) {
       if (!v) { resolve(null); return; }
       setPending(null);
       setPlacing({ catalogId, kind, ready: false, resolve });
-      v.beginPlacement(catalogId, kind)
+      v.beginPlacement(catalogId, kind, 'message')
         .then(() => setPlacing((p) => (p && p.catalogId === catalogId ? { ...p, ready: true } : p)))
         .catch(() => { setPlacing(null); resolve(null); toast('error', 'Süs yüklenemedi; rastgele bir dala asılacak.'); });
       stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -44,6 +44,7 @@ interface Batch {
   data: Float32Array;
   count: number;
   entity: Entity | null;
+  glow: boolean;
   castShadow: boolean;
   dynamic: boolean;
   depth: number;
@@ -174,7 +175,8 @@ export class Renderer {
     const nodeMat = mat4();
     const visit = (e: Entity, rebuild: boolean) => {
       const data = e.asset.data;
-      const groupKey = e.animated || e.highlight || e.opacity < 1 ? e.id : e.castShadow ? '*s' : '*n';
+      // Parlayan (ziyaretçi) süsler kendi ortak gruplarında toplanır: kare başına yeniden hesaplanmaz
+      const groupKey = e.animated || e.highlight || e.opacity < 1 ? e.id : `${e.glow ? '*g' : '*'}${e.castShadow ? 's' : 'n'}`;
       const stack: Array<[number, Mat4]> = data.roots.map((r) => [r, e.matrix]);
       while (stack.length) {
         const [ni, parent] = stack.pop()!;
@@ -189,7 +191,7 @@ export class Renderer {
             const key = `${e.asset.id}|${node.mesh}|${prims.indexOf(prim)}|${groupKey}`;
             let b = this.batches.get(key);
             if (!b) {
-              b = { key, prim, buffer: this.gl.createBuffer()!, capacity: 0, data: new Float32Array(INSTANCE_STRIDE * 8), count: 0, entity: null, castShadow: e.castShadow, dynamic: false, depth: 0, seen: 0 };
+              b = { key, prim, buffer: this.gl.createBuffer()!, capacity: 0, data: new Float32Array(INSTANCE_STRIDE * 8), count: 0, entity: null, glow: groupKey.startsWith('*g'), castShadow: e.castShadow, dynamic: false, depth: 0, seen: 0 };
               this.batches.set(key, b);
             }
             if (!rebuild && !touched.has(b)) { b.seen = this.frame; continue; }
@@ -411,7 +413,7 @@ export class Renderer {
     const e = b.entity;
     p.f4('uBase', d.base).f3('uEmissive', d.emissive).f1('uMetal', d.metal).f1('uRough', d.rough).f1('uEmStrength', d.emissiveStrength)
       .f1('uCutoff', d.alphaMode === 'MASK' ? d.cutoff : 0).f2('uTexSize', m.baseTex.width, m.baseTex.height).i1('uMode', m.mode).f1('uFlicker', flick).f1('uSheen', m.sheen)
-      .f3('uHighlight', e?.highlight ? [0.35, 0.3, 0.12] : [0, 0, 0]).f1('uOpacity', e ? e.opacity : 1);
+      .f3('uHighlight', e?.highlight ? [0.35, 0.3, 0.12] : b.glow ? [0.22, 0.18, 0.07] : [0, 0, 0]).f1('uOpacity', e ? e.opacity : 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, m.baseTex.handle);
     gl.activeTexture(gl.TEXTURE1);

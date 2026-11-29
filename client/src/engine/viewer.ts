@@ -58,11 +58,14 @@ export function fovFor(aspect: number): number {
 }
 const PIRIL_POS: Vec3 = [1.55, 0, 0.62];
 const ORNAMENT_DISPLAY_SCALE = 1.45;
+/** Ziyaretçilerin mektup süsleri ağacın asıl hikâyesi: sahibin kendi süslerinden biraz büyük ve hafifçe
+ *  parlayarak görünür, böylece telefon ekranında ışıkların ve simlerin arasında kaybolmaz. */
+const MESSAGE_ORNAMENT_BOOST = 1.6;
 
 export { webgl2Supported, detectQuality } from './caps.ts';
 
-export function transformMatrix(t: Transform, kind: ItemKind = 'gift'): Mat4 {
-  const s = t.scale * (kind === 'ornament' ? ORNAMENT_DISPLAY_SCALE : 1);
+export function transformMatrix(t: Transform, kind: ItemKind = 'gift', boost = 1): Mat4 {
+  const s = t.scale * (kind === 'ornament' ? ORNAMENT_DISPLAY_SCALE * boost : 1);
   return fromTRS(mat4(), [t.position.x, t.position.y, t.position.z], quatFromEuler(t.rotation.x, t.rotation.y, t.rotation.z), [s, s, s]);
 }
 
@@ -189,13 +192,15 @@ export class TreeViewer {
       const asset = byId.get(item.catalogId);
       if (!asset) continue;
       const isStatic = item.kind === 'skirt' || item.kind === 'lights' || item.kind === 'garland';
-      const m = isStatic ? mat4() : transformMatrix(item.transform, item.kind);
+      const fromVisitor = item.source === 'message' && item.kind === 'ornament';
+      const m = isStatic ? mat4() : transformMatrix(item.transform, item.kind, fromVisitor ? MESSAGE_ORNAMENT_BOOST : 1);
       const e = old.get(item.uid) ?? createEntity(`item:${item.uid}`, asset, m);
       e.asset = asset;
       e.matrix = m;
       e.pickable = !isStatic;
       e.castShadow = item.kind !== 'lights';
       e.highlight = this.mode === 'edit' && this.selected === item.uid;
+      e.glow = fromVisitor;
       e.meta = { item };
       this.itemEntities.set(item.uid, e);
       entities.push(e);
@@ -303,7 +308,11 @@ export class TreeViewer {
 
   private placementPending = false;
 
-  async beginPlacement(catalogId: string, kind: 'ornament' | 'gift') {
+  private ghostBoost = 1;
+
+  /** source 'message': ziyaretçinin mektup süsü; önizleme, ağaçta göründüğü boyutta çizilir. */
+  async beginPlacement(catalogId: string, kind: 'ornament' | 'gift', source: 'layout' | 'message' = 'layout') {
+    this.ghostBoost = source === 'message' && kind === 'ornament' ? MESSAGE_ORNAMENT_BOOST : 1;
     this.placementPending = true;
     let asset: ModelAsset;
     try { asset = await this.assets.load(catalogId); } finally { this.placementPending = false; }
@@ -335,7 +344,7 @@ export class TreeViewer {
   showGhostAt(t: Transform | null) {
     if (!this.ghost) return;
     this.ghost.visible = Boolean(t);
-    if (t) this.ghost.matrix = transformMatrix(t, this.ghostKind ?? 'ornament');
+    if (t) this.ghost.matrix = transformMatrix(t, this.ghostKind ?? 'ornament', this.ghostBoost);
   }
 
   /** Ekran koordinatından (clientX/Y) dünya ışını. */
@@ -436,7 +445,7 @@ export class TreeViewer {
     if (this.ghost && this.ghostKind) {
       const t = this.placementTransform(e.clientX, e.clientY, this.ghostKind);
       this.ghost.visible = Boolean(t);
-      if (t) { this.ghost.matrix = transformMatrix(t, this.ghostKind); }
+      if (t) { this.ghost.matrix = transformMatrix(t, this.ghostKind, this.ghostBoost); }
       return;
     }
     if (!this.dragging || e.pointerId !== this.dragging.pointerId) return;

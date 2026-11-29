@@ -38,6 +38,8 @@ export interface Entity {
   hiddenNodes: Set<string>;
   overrides: Map<string, Mat4>;
   highlight: boolean;
+  /** Hafif, nabız gibi atan sıcak parıltı (ziyaretçi süsleri). Toplu çizimi bozmaz. */
+  glow: boolean;
   opacity: number;
   pickable: boolean;
   animated: boolean;
@@ -45,7 +47,7 @@ export interface Entity {
 }
 
 export function createEntity(id: string, asset: ModelAsset, matrix: Mat4 = mat4(), opts: Partial<Entity> = {}): Entity {
-  return { id, asset, matrix, visible: true, castShadow: true, hiddenNodes: new Set(), overrides: new Map(), highlight: false, opacity: 1, pickable: false, animated: false, meta: {}, ...opts };
+  return { id, asset, matrix, visible: true, castShadow: true, hiddenNodes: new Set(), overrides: new Map(), highlight: false, glow: false, opacity: 1, pickable: false, animated: false, meta: {}, ...opts };
 }
 
 export interface World {
