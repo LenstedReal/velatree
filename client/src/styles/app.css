@@ -339,8 +339,12 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.035em; line-height: 1.08; }
 
 /* ── Duyarlı ── */
 @media (max-width: 1000px) {
-  .hero__inner { grid-template-columns: 1fr; }
-  .hero__stage { position: absolute; inset: 0; height: auto; opacity: 0.55; }
+  /* Dar ekranda sıra: başlık → ağaç görseli → metin ve düğmeler. Görsel yazının üstüne binmez, düğmeleri örtmez. */
+  .hero__inner { grid-template-columns: 1fr; gap: 20px; }
+  .hero__copy { display: contents; }
+  .hero__copy > * { order: 2; }
+  .hero__copy > .eyebrow, .hero__copy > .h1 { order: 0; }
+  .hero__stage { order: 1; height: min(60vh, 560px); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .legal { grid-template-columns: 1fr; }
   .legal__toc { position: static; grid-auto-flow: column; overflow-x: auto; }
