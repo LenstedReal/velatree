@@ -266,6 +266,8 @@
   .editor__grip { display: grid; place-items: center; height: 22px; border: 0; background: none; }
   .editor__grip i { width: 42px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); }
   .inspector { bottom: 118px; }
+  /* Süs asarken çıkan "Bitti" çubuğu küçülmüş panelin altında kalıyordu; panelin üstüne alınır */
+  .editor .placebar { bottom: 118px; }
 }
 @media (max-width: 760px) {
   .tree-view { height: calc(100svh - var(--header-h) - 40px); min-height: 460px; border-radius: 18px; }

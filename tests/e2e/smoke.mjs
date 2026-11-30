@@ -253,6 +253,51 @@ try {
     await m.close();
   });
 
+  await step('düzenleyici (mobil dokunmatik): süsü seçip parmakla taşır, yeni yeri kaydedilir', async () => {
+    const m2 = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: MOBILE_DPR, isMobile: true, hasTouch: true });
+    const e = await m2.newPage();
+    watch(e);
+    await e.goto(`${BASE}/login`);
+    await booted(e);
+    await e.getByRole('button', { name: 'Yalnızca zorunlu' }).click();
+    await e.fill('input[name=email]', 'elif@ornek.com');
+    await e.fill('input[name=password]', 'kuzey-isigi-2026');
+    await e.click('button[type=submit]');
+    await e.waitForURL((u) => !u.pathname.startsWith('/login'));
+    await e.goto(`${treeUrl}/edit`);
+    await booted(e);
+    await stageReady(e);
+    await e.waitForTimeout(1500);
+    const slug = treeUrl.split('/').pop();
+    const layout = async () => (await e.evaluate(async (s) => (await fetch(`/api/v1/trees/${s}`)).json(), slug)).layout.items;
+    // Kozalağı seç (panel kendiliğinden küçülür), ağaca dokunarak as, Bitti
+    await e.getByRole('option', { name: /Kozalak/ }).click();
+    await e.waitForTimeout(1200);
+    const box = await e.locator('.editor .stage__canvas').boundingBox();
+    const p = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.42 };
+    await e.touchscreen.tap(p.x, p.y);
+    await e.waitForTimeout(400);
+    await e.getByRole('button', { name: 'Bitti' }).click();
+    let before = null;
+    for (let i = 0; i < 30 * SLOW && !before; i++) { await e.waitForTimeout(500); before = (await layout()).find((x) => x.catalogId === 'orn_pinecone') ?? null; }
+    if (!before) throw new Error('kozalak asılamadı');
+    // Dokunarak seç; parmak süsün tam üstüne değil biraz yanına basıp sürüklese de süs taşınmalı (kamera dönmemeli)
+    await e.touchscreen.tap(p.x, p.y);
+    await e.getByRole('region', { name: 'Seçili süs' }).waitFor();
+    const cdp = await m2.newCDPSession(e);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 8, radiusY: 8, force: 1 }] });
+    const sx = p.x + 14, sy = p.y + 10, dx = 26, dy = 64;
+    await touch('touchStart', sx, sy);
+    for (let i = 1; i <= 10; i++) { await touch('touchMove', sx + (dx * i) / 10, sy + (dy * i) / 10); await e.waitForTimeout(50 * SLOW); }
+    await touch('touchEnd');
+    const dist = (a) => Math.hypot(...['x', 'y', 'z'].map((k) => a.transform.position[k] - before.transform.position[k]));
+    let after = before;
+    for (let i = 0; i < 30 * SLOW && dist(after) < 0.05; i++) { await e.waitForTimeout(500); after = (await layout()).find((x) => x.uid === before.uid) ?? after; }
+    await e.screenshot({ path: `${shots}/11b-mobil-duzenleyici-tasima.png` });
+    if (dist(after) < 0.05) throw new Error(`süs parmakla taşınamadı (hareket ${dist(after).toFixed(3)})`);
+    await m2.close();
+  });
+
   await step('sahip gelen kutusunda mühürlü mektup ve hediyeyi görür; içerik sızmaz', async () => {
     await page.goto(`${treeUrl}/inbox`);
     await booted(page);

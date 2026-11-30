@@ -18,6 +18,7 @@ type Tab = 'ornaments' | 'gifts' | 'extras' | 'tree';
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
 
 const IDENTITY: Transform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 };
+const SHEET_QUERY = '(max-width: 1000px)';
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -141,7 +142,8 @@ function EditorInner({ slug }: { slug: string }) {
     setSelected(null);
     viewer.current?.select(null);
     viewer.current?.beginPlacement(item.id, item.kind === 'gift' ? 'gift' : 'ornament').catch(() => { setBrush(null); toast('error', 'Model yüklenemedi.'); });
-    if (matchMedia('(max-width: 760px)').matches) setSheet(false);
+    // Panel 1000 piksele kadar alttan açılır (features.css); süs seçilince küçülsün ki ağaç ve "Bitti" görünsün
+    if (matchMedia(SHEET_QUERY).matches) setSheet(false);
   }
   function stopBrush() { setBrush(null); viewer.current?.cancelPlacement(); }
   function placed(t: Transform) {
@@ -191,7 +193,12 @@ function EditorInner({ slug }: { slug: string }) {
           autoRotate={false}
           label="3D ağaç düzenleyici"
           onViewer={(v) => { viewer.current = v; }}
-          onSelect={(u) => setSelected(u && u.startsWith('L:') ? u.slice(2) : null)}
+          onSelect={(u) => {
+            const id = u && u.startsWith('L:') ? u.slice(2) : null;
+            setSelected(id);
+            // Telefonda süs seçilince panel küçülür; seçili süs kutusu (döndür, boyut, sil) panelin altında kalmasın
+            if (id && matchMedia(SHEET_QUERY).matches) setSheet(false);
+          }}
           onPlace={placed}
           onDragEnd={(u, t) => { if (u.startsWith('L:')) update(u.slice(2), { transform: t }); }}
         >
