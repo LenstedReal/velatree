@@ -68,7 +68,9 @@ const DAY = 86_400_000;
     say(lines[lineIndex] as string);
   }, 3600);
 
+  // Doğrulama kutusu ya da uyarı açıkken alttaki yasal bağlantılar gizlenir: telefonda "Yeniden dene"nin üstüne biniyordu
   function showError(message: string) {
+    root.classList.add('boot--busy');
     errorEl.hidden = false;
     (errorEl.querySelector('[data-msg]') as HTMLElement).textContent = message;
   }
@@ -83,6 +85,7 @@ const DAY = 86_400_000;
     if (gateStarted) return;
     gateStarted = true;
     if (!sitekey) { showError('Kısa bir bakım yapıyoruz. Birazdan tekrar dener misin?'); return; }
+    root.classList.add('boot--busy');
     checkEl.classList.add('is-on');
     say('Kısa bir güvenlik kontrolü…', true);
     passGate(widgetEl, sitekey, {

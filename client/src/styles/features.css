@@ -50,7 +50,7 @@
 .item-grid--compact { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
 .item-grid--scene { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .item { position: relative; display: grid; gap: 6px; padding: 7px; border: 1px solid var(--border-subtle); border-radius: 14px; background: rgba(255, 255, 255, 0.025); color: inherit; text-align: left; transition: border-color var(--dur-base), transform var(--dur-fast) var(--ease-out), background var(--dur-base); }
-.item:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+@media (hover: hover) { .item:hover { border-color: var(--border-strong); transform: translateY(-1px); } }
 .item[aria-selected='true'] { border-color: var(--border-glow); background: rgba(85, 231, 255, 0.07); box-shadow: var(--glow-cyan-sm); }
 .item__art { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.25)); }
 .item-grid--scene .item__art { aspect-ratio: 16 / 10; }

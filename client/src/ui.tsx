@@ -241,18 +241,31 @@ export function Button({ busy, children, className = 'btn btn--primary', ...rest
   return <button {...rest} className={className} disabled={busy || rest.disabled} aria-busy={busy ? 'true' : undefined}>{busy && <span className="spinner" aria-hidden="true" />}{children}</button>;
 }
 
+// Açık pencere sayısı: iç içe pencerede (ör. kilit penceresi) içteki kapanınca sayfa kaydırması açılmasın
+let openModals = 0;
+
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Üst bileşen her çizimde yeni bir onClose verebilir; odak ve kaydırma yalnızca açılışta bir kez ayarlanır.
+  // (Eskiden her yeniden çizimde odak en üste alınıyor, telefonda liste parmağın altında kayıyordu.)
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, textarea, button:not(.modal__close)')?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    ref.current?.querySelector<HTMLElement>('input, textarea, button:not(.modal__close)')?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
     addEventListener('keydown', onKey);
+    openModals += 1;
     document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus(); };
-  }, [onClose]);
+    return () => {
+      removeEventListener('keydown', onKey);
+      openModals = Math.max(0, openModals - 1);
+      if (!openModals) document.body.style.overflow = '';
+      prev?.focus({ preventScroll: true });
+    };
+  }, []);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close.current()}>
       <div ref={ref} className="modal glass" role="dialog" aria-modal="true" aria-label={title}>
         <button className="modal__close" onClick={onClose} aria-label="Kapat">×</button>
         {children}

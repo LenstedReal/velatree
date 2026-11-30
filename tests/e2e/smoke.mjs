@@ -213,8 +213,15 @@ try {
     await g.screenshot({ path: `${shots}/07-mobil-agac.png` });
     await g.getByRole('button', { name: /Süs ve mektup bırak/ }).click();
     await g.getByRole('button', { name: /^Mektup 2000/ }).click();
-    await g.getByRole('option', { name: /Altın Top/ }).click();
+    // Gerçek dokunuşla seç: listede aşağıdaki bir süse kaydırıp görselinin üstüne dokun; komşu satır seçilmemeli
+    const cane = g.getByRole('option', { name: /Şeker Baston/ });
+    await cane.scrollIntoViewIfNeeded();
+    await g.waitForTimeout(400);
+    const cb = await cane.boundingBox();
+    await g.touchscreen.tap(cb.x + cb.width / 2, cb.y + cb.height * 0.35);
     await g.getByText('Süsünü asmak istediğin dala dokun').waitFor();
+    const chosen = await g.locator('.placebar__art img').getAttribute('src');
+    if (!chosen?.includes('orn_candy_cane')) throw new Error(`dokunulan süs yerine başka süs seçildi: ${chosen}`);
     await g.waitForTimeout(900);
     const box = await g.locator('.stage__canvas').boundingBox();
     await g.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.5);

@@ -430,10 +430,22 @@ export class TreeViewer {
     this.opts.onTap?.(item);
   }
 
+  /** Seçili süsün ekrandaki merkezi verilen noktaya `px` CSS pikselinden yakın mı (parmakla tutmayı kolaylaştırır). */
+  private nearSelected(x: number, y: number, px: number): boolean {
+    const ent = this.selected ? this.itemEntities.get(this.selected) : undefined;
+    if (!ent || !ent.visible) return false;
+    const p = transformPoint(this.camera.viewProj, transformPoint(ent.matrix, ent.asset.center));
+    if (!(p[2] > -1 && p[2] < 1)) return false;
+    const r = this.opts.canvas.getBoundingClientRect();
+    return Math.hypot(r.left + ((p[0] + 1) / 2) * r.width - x, r.top + ((1 - p[1]) / 2) * r.height - y) <= px;
+  }
+
   private claimPointer(e: PointerEvent): boolean {
     if (this.mode !== 'edit' || !this.selected || this.ghost) return false;
-    const item = this.pickItem(e.clientX, e.clientY);
-    if (!item || item.uid !== this.selected || item.source !== 'layout') return false;
+    // Parmak küçük süsü sık ıskalar: dokunmatikte seçili süsün çevresindeki geniş bir alandan da tutulabilir
+    const onSelected = this.pickItem(e.clientX, e.clientY)?.uid === this.selected || this.nearSelected(e.clientX, e.clientY, e.pointerType === 'touch' ? 40 : 14);
+    const item = onSelected ? (this.itemEntities.get(this.selected)?.meta.item as ViewerItem | undefined) : undefined;
+    if (!item || item.source !== 'layout') return false;
     this.dragging = { uid: item.uid, pointerId: e.pointerId, kind: item.kind };
     this.opts.canvas.setPointerCapture?.(e.pointerId);
     return true;
@@ -443,6 +455,9 @@ export class TreeViewer {
 
   private onDragMove = (e: PointerEvent) => {
     if (this.ghost && this.ghostKind) {
+      // Dokunmatikte parmak sürüklemesi sahneyi çevirir; hayalet yalnızca dokunulan yerde durur.
+      // (Eskiden sürüklerken parmağı izliyor, "Burası ✓" ise dokunulan eski yere asıyordu.)
+      if (e.pointerType === 'touch') return;
       const t = this.placementTransform(e.clientX, e.clientY, this.ghostKind);
       this.ghost.visible = Boolean(t);
       if (t) { this.ghost.matrix = transformMatrix(t, this.ghostKind, this.ghostBoost); }
