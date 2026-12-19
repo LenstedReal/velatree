@@ -21,6 +21,8 @@ services:
       - key: APP_NAME
         value: Vela Glow Tree
       - key: APP_BASE_URL
+        value: https://lenstedreal.xyz
+      - key: EXTRA_ORIGINS
         value: https://velatree.lenstedreal.xyz
       - key: SUPPORT_EMAIL
         value: velaglowtree@gmail.com

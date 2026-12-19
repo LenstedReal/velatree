@@ -43,7 +43,9 @@ export interface SessionPayload {
   season: SeasonInfo;
   serverTime: number;
   limits: { trees: number };
-  features: { billing: boolean; google: boolean; push: boolean };
+  // consentRegion 'eea': AEA/BK/İsviçre — reklam rızası Google'ın sertifikalı onay penceresiyle (CMP) alınır;
+  // sitenin kendi çerez penceresi bu ziyaretçilere gösterilmez (çift pencere olmaz).
+  features: { billing: boolean; google: boolean; push: boolean; consentRegion: 'eea' | 'other' };
 }
 
 export interface TreeSummary {

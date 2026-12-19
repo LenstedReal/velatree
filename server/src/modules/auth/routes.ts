@@ -49,6 +49,10 @@ export async function sendVerification(deps: Deps, user: UserDoc) {
   await safeSend(deps, mails.verifyEmailMail(brandOf(deps), user.email, user.displayName, `${deps.config.app.baseUrl}/verify-email?token=${token}`));
 }
 
+// AEA (AB + İzlanda, Lihtenştayn, Norveç), Birleşik Krallık ve İsviçre: Google'ın reklam rızası kuralları burada geçerli.
+const EEA_UK_CH = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH']);
+export const consentRegion = (country: string): 'eea' | 'other' => (EEA_UK_CH.has(country) ? 'eea' : 'other');
+
 export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPayload> {
   const { user, session } = req.vg;
   const now = deps.clock.now();
@@ -60,7 +64,7 @@ export async function sessionPayload(deps: Deps, req: Req): Promise<SessionPaylo
     season: toSeasonInfo(currentSeason(deps, req), deps.config.season.timezone),
     serverTime: now,
     limits: { trees: user ? (access.deluxe ? DELUXE_TREE_LIMIT : FREE_TREE_LIMIT) : 0 },
-    features: { billing: billingOpenFor(deps, user), google: deps.config.google.enabled, push: true },
+    features: { billing: billingOpenFor(deps, user), google: deps.config.google.enabled, push: true, consentRegion: consentRegion(req.vg.country) },
   };
 }
 

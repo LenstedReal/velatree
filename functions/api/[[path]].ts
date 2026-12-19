@@ -129,6 +129,8 @@ export async function onRequest({ request, env }: Ctx): Promise<Response> {
   const target = new URL(path + incoming.search, env.RENDER_API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.set('X-Client-IP', ip);
+  // Ülke (Cloudflare): yalnızca çerez rızası penceresinin seçimi için; saklanmaz.
+  headers.set('X-Client-Country', String((request as Request & { cf?: { country?: unknown } }).cf?.country ?? '').slice(0, 2));
   headers.set('X-Edge-Auth', env.EDGE_SHARED_SECRET || '');
   headers.set('X-Forwarded-Host', incoming.host);
   headers.set('X-Forwarded-Proto', 'https');

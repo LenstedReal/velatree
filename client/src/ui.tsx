@@ -85,14 +85,26 @@ export function SeasonBanner() {
   );
 }
 
-// Google AdSense: sitenin altında tek reklam alanı. Yalnızca reklam çerezlerine
-// açık rıza verildiyse, yayıncı kimliği tanımlıysa ve kullanıcı Deluxe değilse yüklenir.
-declare global { interface Window { adsbygoogle?: unknown[] } }
+// Google AdSense: sitenin altında tek reklam alanı. Yayıncı kimliği tanımlıysa ve kullanıcı Deluxe değilse yüklenir.
+// Rıza: AEA/BK/İsviçre'de Google'ın sertifikalı onay penceresi (CMP, reklam koduyla gelir) ister ve reklamı o yönetir;
+// diğer ülkelerde sitenin kendi penceresinde "Kabul et" denmeden reklam kodu hiç yüklenmez.
+declare global { interface Window { adsbygoogle?: unknown[]; googlefc?: { callbackQueue?: Array<() => void>; showRevocationMessage?: () => void } } }
+// Yalnızca Google'ın onay mesajı AdSense'te yayındaysa (PUBLIC_ADSENSE_CMP=1) AEA rızası Google'a bırakılır.
+const isEea = (session: { features: { consentRegion?: 'eea' | 'other' } } | null | undefined) => PUBLIC.ADSENSE_CMP && session?.features.consentRegion === 'eea';
+/** Alt bilgideki "Çerez tercihleri": AEA'da reklam kodu yüklüyse Google'ın penceresini, değilse sitenin penceresini açar. */
+export function openConsentSettings(eea: boolean) {
+  if (eea && document.querySelector('script[data-adsense]')) {
+    const fc = (window.googlefc = window.googlefc || {});
+    (fc.callbackQueue = fc.callbackQueue || []).push(() => window.googlefc?.showRevocationMessage?.());
+    return;
+  }
+  dispatchEvent(new Event('consent:open'));
+}
 export function AdSlot() {
   const { session } = useSession();
   const [consent, setConsent] = useState<Consent>(readConsent());
   const ref = useRef<HTMLModElement>(null);
-  const enabled = Boolean(PUBLIC.ADSENSE_CLIENT && PUBLIC.ADSENSE_SLOT_FOOTER) && consent?.ads === true && !session?.access.deluxe;
+  const enabled = Boolean(PUBLIC.ADSENSE_CLIENT && PUBLIC.ADSENSE_SLOT_FOOTER) && Boolean(session) && !session?.access.deluxe && (isEea(session) || consent?.ads === true);
   useEffect(() => {
     const onChange = () => setConsent(readConsent());
     addEventListener('consent:change', onChange);
@@ -120,6 +132,7 @@ export function AdSlot() {
 }
 
 export function ConsentBanner() {
+  const { session } = useSession();
   const [consent, setConsent] = useState<Consent>(readConsent());
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -127,7 +140,8 @@ export function ConsentBanner() {
     addEventListener('consent:open', show);
     return () => removeEventListener('consent:open', show);
   }, []);
-  if (consent && !open) return null;
+  // Oturum bilgisi gelmeden gösterilmez; AEA'da yalnızca elle açılırsa görünür (rızayı orada Google'ın penceresi alır).
+  if (!open && (!session || consent || isEea(session))) return null;
   const choose = (ads: boolean) => { setConsent(writeConsent(ads)); setOpen(false); };
   return (
     <div className="consent glass" role="dialog" aria-label="Çerez tercihleri">
@@ -155,10 +169,10 @@ export function Footer() {
           </div>
           <div><h4>Ürün</h4><Link to="/discover">Keşfet</Link><Link to="/top">Top 100</Link><Link to="/premium">Premium</Link><Link to={session?.user ? '/dashboard' : '/register'}>Ağacını kur</Link><Link to="/wallet">Kar taneleri</Link><Link to="/#sss">Sık sorulanlar</Link></div>
           <div><h4>Yasal</h4><Link to="/legal/terms">Kullanım Koşulları</Link><Link to="/legal/privacy">Gizlilik Politikası</Link><Link to="/legal/kvkk">KVKK Aydınlatma</Link><Link to="/legal/cookies">Çerez Politikası</Link><Link to="/legal/refunds">İade ve İptal</Link><Link to="/legal/community">Topluluk Kuralları</Link></div>
-          <div><h4>Destek</h4><a href={`mailto:${PUBLIC.SUPPORT_EMAIL}`}>{PUBLIC.SUPPORT_EMAIL}</a><Link to="/legal/retention">Veri saklama</Link><button className="btn btn--link" style={{ fontSize: 13.5, padding: '4px 0' }} onClick={() => dispatchEvent(new Event('consent:open'))}>Çerez tercihleri</button></div>
+          <div><h4>Destek</h4><a href={`mailto:${PUBLIC.SUPPORT_EMAIL}`}>{PUBLIC.SUPPORT_EMAIL}</a><Link to="/legal/retention">Veri saklama</Link><button className="btn btn--link" style={{ fontSize: 13.5, padding: '4px 0' }} onClick={() => openConsentSettings(isEea(session))}>Çerez tercihleri</button></div>
         </div>
         <AdSlot />
-        <div className="footer-bottom"><span>© {year} {PUBLIC.APP_NAME.toUpperCase()} · VELATREE.LENSTEDREAL.XYZ</span><span>ÖDEMELER: DODO PAYMENTS (MERCHANT OF RECORD)</span></div>
+        <div className="footer-bottom"><span>© {year} {PUBLIC.APP_NAME.toUpperCase()} · LENSTEDREAL.XYZ</span>{session?.features.billing && <span>ÖDEMELER: DODO PAYMENTS (MERCHANT OF RECORD)</span>}</div>
       </div>
     </footer>
   );

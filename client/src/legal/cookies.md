@@ -16,7 +16,7 @@ Tarayıcı bildirimlerini açarsan, bildirimleri gösterebilmek için tarayıcı
 Zorunlu çerezler olmadan giriş yapılamaz; bu nedenle rızaya tabi değildir.
 
 ## Reklam çerezleri (isteğe bağlı)
-Sitenin alt kısmındaki tek reklam alanı **Google AdSense** tarafından sağlanır. Rıza verirsen Google ve iş ortakları, reklam göstermek ve ölçmek için çerez ve benzeri teknolojiler kullanabilir. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'deki ziyaretçiler için Google'ın sertifikalı onay yönetim platformu ayrıca kullanılır. Google'ın veri kullanımı hakkında: [Google İş Ortağı Siteleri](https://policies.google.com/technologies/partner-sites).
+Sitenin alt kısmındaki tek reklam alanı **Google AdSense** tarafından sağlanır. Rıza verirsen Google ve iş ortakları, reklam göstermek ve ölçmek için çerez ve benzeri teknolojiler kullanabilir. Türkiye ve diğer ülkelerden gelen ziyaretçilere sitenin kendi çerez penceresi gösterilir; "Kabul et" denmeden reklam kodu yüklenmez. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'deki ziyaretçilerden rıza, Google'ın sertifikalı onay yönetim platformu (CMP) ile alınır; Google'ın onay mesajı yayındayken bu ziyaretçilere sitenin kendi penceresi ayrıca gösterilmez ve alt bilgideki "Çerez tercihleri" Google'ın penceresini açar. Ziyaretçinin bölgesi, yalnızca bu seçim için Cloudflare'in bildirdiği ülke bilgisinden belirlenir ve saklanmaz. Google'ın veri kullanımı hakkında: [Google İş Ortağı Siteleri](https://policies.google.com/technologies/partner-sites).
 
 Premium Deluxe üyelere reklam ve reklam çerezi yüklenmez.
 

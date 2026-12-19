@@ -9,4 +9,4 @@ Allow: /api/v1/trees/top
 Disallow: /api/
 Disallow: /settings
 Disallow: /dashboard
-Sitemap: https://velatree.lenstedreal.xyz/sitemap.xml
+Sitemap: https://lenstedreal.xyz/sitemap.xml

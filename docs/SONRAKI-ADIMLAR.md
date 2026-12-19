@@ -14,9 +14,12 @@ Bu dosya çalışma kurallarını, alınan kararları, bekleyen işleri (isteğe
 - Site her yaşa uygun kalır.
 
 **Şu an yayında**
-- Site `https://velatree.lenstedreal.xyz` (Cloudflare). `/api` kenarında Turnstile kapısı var; Google'ın doğrulanmış arama ve reklam tarayıcıları muaf. `lenstedreal.xyz` siteye 301 ile yönlenir; `ads.txt` yayında.
+- Site `https://lenstedreal.xyz` (Cloudflare). `/api` kenarında Turnstile kapısı var; Google'ın doğrulanmış arama ve reklam tarayıcıları muaf. Eski adres `velatree.lenstedreal.xyz`: sayfalar 301 ile ana adrese, `/api` orada da çalışır; `ads.txt` yayında.
 - API Render'da (`velatree-api`, ücretsiz plan). Veritabanı MongoDB Atlas, e-posta Resend; Google ile giriş ve tarayıcı bildirimleri açık.
-- Kişisel site `me.lenstedreal.info`'da (NexoraWatch deposu) Vela kartı var.
+- Kişisel site `lenstedreal.info`'da (NexoraWatch deposu) Vela kartı var.
+- Aralık 2026: adres taşıması ([ADRES-TASIMA.md](ADRES-TASIMA.md)); eski `velatree.lenstedreal.xyz` sayfaları 301 ile ana adrese gider.
+- Çerez rızası: AEA/BK/İsviçre ziyaretçilerinde yalnızca Google'ın onay penceresi (CMP); diğer ülkelerde sitenin kendi penceresi. Bölge, kenarın (Cloudflare) bildirdiği ülkeden `features.consentRegion` ile gelir. Bu davranış yalnızca GitHub değişkeni `PUBLIC_ADSENSE_CMP=1` iken açıktır; AdSense → Privacy & messaging → European regulations mesajı yayınlanınca `gh variable set PUBLIC_ADSENSE_CMP --body 1` ve Deploy. Değişken yoksa herkes sitenin penceresini görür.
+- Ödemeler kapalı (Dodo reddetti, Polar bekleniyor); alt bilgideki ödeme sağlayıcısı satırı yalnızca ödemeler açıkken görünür. Yasal metinlerdeki Dodo ifadeleri Polar'a geçişte güncellenecek.
 
 **Kararlar**
 - 29 Kasım 2026: Oracle'a geçiş ileride (isteğe bağlı, bölüm 1). Resend ve Render için ücretli plan şimdilik yok. Destek adresi velaglowtree@gmail.com; e-posta yönlendirmesi gerekmiyor.
@@ -74,7 +77,7 @@ Bu dosya çalışma kurallarını, alınan kararları, bekleyen işleri (isteğe
 **Nasıl görünür:** Sayfanın en altında tek bir reklam alanı. Yalnızca çerez iznini "Kabul et" diyenlere ve Premium Deluxe olmayanlara gösterilir. Çocuklara yönelik içerik nedeniyle kişiselleştirilmiş reklam yerine Google'ın onay mesajı (CMP) kullanılır.
 
 **Adımlar:**
-0. Ana alan adı yanıt vermeli: Cloudflare → `lenstedreal.xyz` → **DNS** → `@` için A kaydı `192.0.2.1`, **Proxied** (turuncu bulut; eski projeden kalan bir `@` kaydı varsa onu bununla değiştir) → **Rules → Redirect Rules** → koşul: Hostname equals `lenstedreal.xyz` → Dynamic, ifade `concat("https://velatree.lenstedreal.xyz", http.request.uri.path)`, 301, sorgu dizesini koru. Böylece `lenstedreal.xyz/ads.txt` de sitedeki dosyaya gider.
+0. Ana alan adı sitenin kendisi (Aralık 2026 taşıması, [ADRES-TASIMA.md](ADRES-TASIMA.md)): `lenstedreal.xyz` site Worker'ına bağlı, `ads.txt` doğrudan oradan açılır. Eski `A 192.0.2.1` kaydı ve köke ait yönlendirme kuralı artık yok.
 1. adsense.google.com → Google hesabıyla kayıt → **Sites → Add site** → `lenstedreal.xyz` (AdSense ana alan adını onaylar; `velatree` alt alan adı onunla birlikte reklam gösterebilir).
 2. Doğrulama: yayıncı kimliği (`ca-pub-…`) kayıttan hemen sonra görünür. Termux'ta `gh variable set PUBLIC_ADSENSE_CLIENT --body ca-pub-XXXXXXXXXXXXXXXX` ve `gh workflow run deploy.yml` → derleme `ads.txt`'yi üretir; 0. adımdaki yönlendirmeyle `https://lenstedreal.xyz/ads.txt` de açılır. AdSense'te doğrulama yöntemi olarak **Ads.txt snippet**'i seç → **Request review**. Google'ın doğrulanmış tarayıcıları (Cloudflare'in onayladığı arama ve reklam botları) giriş kontrolüne takılmadan sayfaları görebilir.
 3. Onay gelince (birkaç gün – birkaç hafta) Termux'ta:
@@ -90,7 +93,7 @@ Bu dosya çalışma kurallarını, alınan kararları, bekleyen işleri (isteğe
 ## 3. Google giriş ekranı marka doğrulaması
 Giriş ekranında uygulamanın adı ve logosunun doğrulanmış görünmesi için. Yalnızca ad ve e-posta istendiği için kapsam incelemesi gerekmez.
 1. search.google.com/search-console → Google Cloud projesinin sahibi olan hesapla → **Mülk ekle → Alan adı** → `lenstedreal.xyz` → verilen TXT kaydını Cloudflare **DNS**'e ekle (Ad: `@`) → **Doğrula**.
-2. console.cloud.google.com → **Google Auth Platform → Branding**: uygulama adı `Vela Glow Tree`; ana sayfa `https://velatree.lenstedreal.xyz`; gizlilik `https://velatree.lenstedreal.xyz/legal/privacy`; koşullar `https://velatree.lenstedreal.xyz/legal/terms`; yetkili alan adı `lenstedreal.xyz`; logo isteğe bağlı (kare PNG, en fazla 1 MB; eklenirse Google onu da inceler) → Save.
+2. console.cloud.google.com → **Google Auth Platform → Branding**: uygulama adı `Vela Glow Tree`; ana sayfa `https://lenstedreal.xyz`; gizlilik `https://lenstedreal.xyz/legal/privacy`; koşullar `https://lenstedreal.xyz/legal/terms`; yetkili alan adı `lenstedreal.xyz`; logo isteğe bağlı (kare PNG, en fazla 1 MB; eklenirse Google onu da inceler) → Save.
 3. **Audience** → yayın durumu **In production** olmalı (Testing'de yalnızca test kullanıcıları girebilir).
 4. **Verification Center → Verify branding** → gönder. Google birkaç iş günü içinde iletişim e-postasına yazar.
 
@@ -108,11 +111,11 @@ Site olduğu gibi Play Store'da uygulama olarak da yayımlanabilir. Uygulama, si
 
 **Adımlar (telefondan yapılabilir):**
 1. Kod (küçük yama): Play sürümünü tanıma ve satın alma alanlarını gizleme; isteğe bağlı olarak Android simgesi kenarlardan kırpılmasın diye `purpose: "maskable"` bir 512 simge.
-2. pwabuilder.com → `https://velatree.lenstedreal.xyz` → **Package for stores → Android** → paket kimliği `xyz.lenstedreal.velatree`, ad `Vela Glow Tree`, başlangıç adresi `/?kaynak=play`, bildirimler (notification delegation) açık, yeni imza anahtarı → indir. Zip'te Play'e yüklenecek `.aab`, imza anahtarı ve parolası, `assetlinks.json` bulunur. Anahtarı ve parolasını parola yöneticisinde sakla; her güncellemede gerekir (Play'in imzalama düzeninde bu yükleme anahtarıdır, kaybolursa Google sıfırlayabilir).
+2. pwabuilder.com → `https://lenstedreal.xyz` → **Package for stores → Android** → paket kimliği `xyz.lenstedreal.velatree`, ad `Vela Glow Tree`, başlangıç adresi `/?kaynak=play`, bildirimler (notification delegation) açık, yeni imza anahtarı → indir. Zip'te Play'e yüklenecek `.aab`, imza anahtarı ve parolası, `assetlinks.json` bulunur. Anahtarı ve parolasını parola yöneticisinde sakla; her güncellemede gerekir (Play'in imzalama düzeninde bu yükleme anahtarıdır, kaybolursa Google sıfırlayabilir).
 3. Play Console → **Create app** (Vela Glow Tree · App · Free). Mağaza girişi: simge 512×512 (`client/public/icons/icon-512.png`), tanıtım görseli 1024×500 ve en az 2 telefon ekran görüntüsü.
-4. **App content:** gizlilik `https://velatree.lenstedreal.xyz/legal/privacy`; hesap silme bağlantısı `https://velatree.lenstedreal.xyz/legal/retention` (sezon dışında da açılır); Veri güvenliği formu Gizlilik Politikası'ndaki listeyle aynı; reklam var; hedef kitle 13 yaş ve üstü (Koşullar'daki sınır; 13 altı seçilirse Aileler politikası devreye girer); içerik derecelendirmesinde kullanıcıların mesaj gönderebildiği ve raporla/engelle/gizle olduğu belirtilir; **App access** için inceleme ekibine bir test hesabı açılır, bilgileri yalnızca o forma yazılır.
+4. **App content:** gizlilik `https://lenstedreal.xyz/legal/privacy`; hesap silme bağlantısı `https://lenstedreal.xyz/legal/retention` (sezon dışında da açılır); Veri güvenliği formu Gizlilik Politikası'ndaki listeyle aynı; reklam var; hedef kitle 13 yaş ve üstü (Koşullar'daki sınır; 13 altı seçilirse Aileler politikası devreye girer); içerik derecelendirmesinde kullanıcıların mesaj gönderebildiği ve raporla/engelle/gizle olduğu belirtilir; **App access** için inceleme ekibine bir test hesabı açılır, bilgileri yalnızca o forma yazılır.
 5. **Test and release → Closed testing** → `.aab`'yi yükle → test kullanıcıları (e-posta listesi ya da Google Grubu) → katılım bağlantısını paylaş.
-6. **App integrity → Play app signing** → *App signing key certificate* SHA-256 parmak izini zip'teki `assetlinks.json`'a (yükleme anahtarının parmak izinin yanına) ekle → dosyayı depoya `client/public/.well-known/assetlinks.json` olarak koy → deploy. Kontrol: `https://velatree.lenstedreal.xyz/.well-known/assetlinks.json` JSON olarak açılmalı; Play'den kurulan uygulamada üstte adres çubuğu görünmemeli.
+6. **App integrity → Play app signing** → *App signing key certificate* SHA-256 parmak izini zip'teki `assetlinks.json`'a (yükleme anahtarının parmak izinin yanına) ekle → dosyayı depoya `client/public/.well-known/assetlinks.json` olarak koy → deploy. Kontrol: `https://lenstedreal.xyz/.well-known/assetlinks.json` JSON olarak açılmalı; Play'den kurulan uygulamada üstte adres çubuğu görünmemeli.
 7. 12 kişi 14 gün kesintisiz katıldıktan sonra **Dashboard → Apply for production** → soruları yanıtla → onaydan sonra sürümü üretime yükselt.
 
 **Yılda bir:** Play, uygulamaların güncel Android sürümünü hedeflemesini istiyor; sezon içinde PWABuilder'dan aynı imza anahtarı ve bir üst sürüm koduyla yeni paket alıp yükle.

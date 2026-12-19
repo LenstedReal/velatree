@@ -52,6 +52,7 @@ describe('Kenar kapısı', () => {
     assert.equal(calls[0]?.url, `${ORIGIN}/api/v1/session`);
     assert.equal(sent.get('X-Edge-Auth'), 'edge-secret');
     assert.equal(sent.get('X-Client-IP'), '203.0.113.7');
+    assert.equal(sent.get('X-Client-Country'), '', 'Cloudflare ülkesi yoksa boş gider');
     assert.equal(sent.get('Cookie'), 'vgt_sid=abc');
   });
 

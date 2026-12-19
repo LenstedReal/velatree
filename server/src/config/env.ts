@@ -19,6 +19,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   APP_NAME: z.string().trim().min(1).default('Vela Glow Tree'),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
+  // Eski adresler (virgülle): bu kökenlerden gelen istekler de kabul edilir (adres taşımasında açık kalan sekmeler için).
+  EXTRA_ORIGINS: optional,
   SUPPORT_EMAIL: z.string().email().default('velaglowtree@gmail.com'),
   DB_DRIVER: z.enum(['mongo', 'memory']).optional(),
   MONGO_URI: optional,
@@ -69,7 +71,7 @@ export interface AppConfig {
   port: number;
   host: string;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
-  app: { name: string; baseUrl: string; origin: string; supportEmail: string };
+  app: { name: string; baseUrl: string; origin: string; extraOrigins: string[]; supportEmail: string };
   db: { driver: 'mongo' | 'memory'; uri?: string; name: string };
   secrets: { session: string; messageKeyId: string; messageKeys: Record<string, string> };
   password: { hasher: 'argon2id' | 'scrypt' };
@@ -144,7 +146,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     port: env.PORT,
     host: env.HOST,
     logLevel: env.LOG_LEVEL,
-    app: { name: env.APP_NAME, baseUrl, origin: new URL(baseUrl).origin, supportEmail: env.SUPPORT_EMAIL },
+    app: { name: env.APP_NAME, baseUrl, origin: new URL(baseUrl).origin, extraOrigins: (env.EXTRA_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => new URL(s).origin), supportEmail: env.SUPPORT_EMAIL },
     db: { driver, uri: env.MONGO_URI, name: env.MONGO_DB_NAME },
     secrets: { session: sessionSecret, messageKeyId: env.MESSAGE_ENCRYPTION_KEY_ID, messageKeys },
     password: { hasher: env.PASSWORD_HASHER ?? (isProd ? 'argon2id' : 'scrypt') },

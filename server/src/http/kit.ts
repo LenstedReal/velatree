@@ -13,6 +13,8 @@ export interface RequestState {
   requestId: string;
   startedAt: number;
   clientIp: string;
+  /** Kenarın (imzalı) bildirdiği iki harfli ülke kodu; yoksa boş. */
+  country: string;
   user: UserDoc | null;
   session: SessionDoc | null;
   season: SeasonState | null;
@@ -142,6 +144,7 @@ export function requestContext(log: Logger): Handler {
       requestId: incoming && /^[\w-]{8,64}$/.test(incoming) ? incoming : randomUUID(),
       startedAt: Date.now(),
       clientIp: (req.socket?.remoteAddress ?? '0.0.0.0').replace(/^::ffff:/, ''),
+      country: '',
       user: null,
       session: null,
       season: null,
@@ -182,8 +185,11 @@ export function clientIp(config: AppConfig): Handler {
     if (config.proxy.mode === 'edge') {
       const secret = req.get('x-edge-auth');
       const forwarded = req.get('x-client-ip');
-      if (secret && forwarded && config.proxy.edgeSecret && safeEqual(secret, config.proxy.edgeSecret)) ip = forwarded;
-      else ip = lastForwarded(req) ?? ip;
+      if (secret && forwarded && config.proxy.edgeSecret && safeEqual(secret, config.proxy.edgeSecret)) {
+        ip = forwarded;
+        const cc = (req.get('x-client-country') ?? '').toUpperCase();
+        if (/^[A-Z]{2}$/.test(cc)) req.vg.country = cc;
+      } else ip = lastForwarded(req) ?? ip;
     } else if (config.proxy.mode === 'render') {
       ip = lastForwarded(req) ?? ip;
     }
@@ -214,7 +220,7 @@ export function originGuard(config: AppConfig): Handler {
     const site = req.get('sec-fetch-site');
     if (site && site !== 'same-origin' && site !== 'none') throw fail.forbidden('CROSS_SITE_REQUEST', 'Güvenliğin için bu işlemi durdurduk. Sayfayı yenileyip tekrar dener misin?');
     const origin = req.get('origin');
-    if (origin && origin !== config.app.origin) throw fail.forbidden('ORIGIN_NOT_ALLOWED', 'Güvenliğin için bu işlemi durdurduk. Sayfayı yenileyip tekrar dener misin?');
+    if (origin && origin !== config.app.origin && !config.app.extraOrigins.includes(origin)) throw fail.forbidden('ORIGIN_NOT_ALLOWED', 'Güvenliğin için bu işlemi durdurduk. Sayfayı yenileyip tekrar dener misin?');
     next();
   };
 }

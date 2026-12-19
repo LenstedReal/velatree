@@ -13,11 +13,14 @@ const out = path.join(root, 'dist/client');
 const env = process.env;
 const pub = {
   APP_NAME: env.PUBLIC_APP_NAME || 'Vela Glow Tree',
-  APP_URL: (env.PUBLIC_APP_URL || 'https://velatree.lenstedreal.xyz').replace(/\/$/, ''),
+  APP_URL: (env.PUBLIC_APP_URL || 'https://lenstedreal.xyz').replace(/\/$/, ''),
   SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'velaglowtree@gmail.com',
   ASSETS_BASE_URL: env.PUBLIC_ASSETS_BASE_URL || '/assets',
   ADSENSE_CLIENT: env.PUBLIC_ADSENSE_CLIENT || '',
   ADSENSE_SLOT_FOOTER: env.PUBLIC_ADSENSE_SLOT_FOOTER || '',
+  // '1': AdSense'te Google'ın Avrupa onay mesajı (Privacy & messaging) yayında. Ancak o zaman AEA/BK/İsviçre
+  // ziyaretçilerinde rıza Google'a bırakılır; değilse herkese sitenin kendi penceresi gösterilir (güvenli varsayılan).
+  ADSENSE_CMP: env.PUBLIC_ADSENSE_CMP === '1',
   LEGAL_NAME: env.PUBLIC_LEGAL_NAME || '',
   LEGAL_ADDRESS: env.PUBLIC_LEGAL_ADDRESS || '',
   LEGAL_EMAIL: env.PUBLIC_LEGAL_EMAIL || '',

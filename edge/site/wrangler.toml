@@ -1,4 +1,5 @@
-# Site Worker: velatree.lenstedreal.xyz
+# Site Worker: lenstedreal.xyz (ana adres) + velatree.lenstedreal.xyz (eski adres; /api dışındakiler
+#  Cloudflare Redirect Rule ile lenstedreal.xyz'ye yönlenir, /api burada çalışmaya devam eder)
 #  • dist/client içindeki statik site (sayfalar, kodlar, görseller) Cloudflare'den doğrudan sunulur;
 #    statik istekler Worker'ı hiç çalıştırmaz → ücretsiz ve sınırsız, günlük kotadan düşmez.
 #  • Yalnızca /api/* bu Worker'a gelir (run_worker_first) ve kenar kapısından geçer
@@ -10,7 +11,10 @@ name = "velatree"
 main = "worker.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
-routes = [{ pattern = "velatree.lenstedreal.xyz", custom_domain = true }]
+routes = [
+  { pattern = "lenstedreal.xyz", custom_domain = true },
+  { pattern = "velatree.lenstedreal.xyz", custom_domain = true },
+]
 
 [assets]
 directory = "../../dist/client"

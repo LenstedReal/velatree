@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { SessionPayload } from '../../../shared/types.ts';
 
 declare const __PUBLIC__: {
-  APP_NAME: string; APP_URL: string; SUPPORT_EMAIL: string; ASSETS_BASE_URL: string; ADSENSE_CLIENT: string; ADSENSE_SLOT_FOOTER: string;
+  APP_NAME: string; APP_URL: string; SUPPORT_EMAIL: string; ASSETS_BASE_URL: string; ADSENSE_CLIENT: string; ADSENSE_SLOT_FOOTER: string; ADSENSE_CMP: boolean;
   LEGAL_NAME: string; LEGAL_ADDRESS: string; LEGAL_EMAIL: string; KVKK_EMAIL: string; VERSION: string; TURNSTILE_SITE_KEY: string;
 };
 export const PUBLIC = __PUBLIC__;
