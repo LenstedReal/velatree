@@ -35,7 +35,9 @@ async function startServer(port, phase) {
 const stopAll = () => servers.forEach((s) => s.kill('SIGTERM'));
 process.on('exit', stopAll);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Tam Chromium'un yeni başsız modu ('chromium' kanalı): Playwright'ın ayrı "headless shell"i yeni sürümlerde
+// bildirim iznini baştan 'denied' veriyor; gerçek tarayıcıdaki gibi 'default' olsun diye tam tarayıcı kullanılır.
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // GitHub Actions'ta (özel depo: 2 çekirdek, GPU yok) 3D sahne yazılımla çizilir ve çok yavaştır. Orada süreleri uzat,
 // kare hızını ~5/sn ile sınırla ki ekran görüntüsü ve tıklamalar işlemci bulabilsin. Yerelde davranış aynı kalır.
 const CI = Boolean(process.env.CI);

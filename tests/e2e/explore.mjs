@@ -27,7 +27,9 @@ for (let i = 0; i < 80; i++) {
 const advance = async (ms) => (await fetch(`${BASE}/__qa/advance?ms=${ms}`)).json();
 const outbox = async () => (await (await fetch(`${BASE}/api/v1/dev/outbox`)).json()).items;
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Tam Chromium'un yeni başsız modu ('chromium' kanalı): Playwright'ın ayrı "headless shell"i yeni sürümlerde
+// bildirim iznini baştan 'denied' veriyor; gerçek tarayıcıdaki gibi 'default' olsun diye tam tarayıcı kullanılır.
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const findings = [];
 const visited = [];
 const add = (where, kind, detail) => { findings.push({ where, kind, detail }); void appendFile(`${OUT}/bulgular.log`, `[${kind}] ${where}: ${detail}\n`); };
