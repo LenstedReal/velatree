@@ -105,7 +105,7 @@ export function Premium() {
           ))}
         </div>
       </section>
-      <p className="muted" style={{ fontSize: 12.5, textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>Fiyatlar ABD doları cinsindendir; vergiler ve yerel para birimi ödeme sayfasında hesaplanır. Ödemeler, yetkili satıcı (Merchant of Record) olarak Dodo Payments tarafından işlenir; kart bilgilerin bize ulaşmaz.</p>
+      <p className="muted" style={{ fontSize: 12.5, textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>Fiyatlar ABD doları cinsindendir; vergiler ve yerel para birimi ödeme sayfasında hesaplanır. Ödemeler, yetkili satıcı (Merchant of Record) olarak ödeme sağlayıcımız tarafından işlenir; kart bilgilerin bize ulaşmaz.</p>
     </div>
   );
 }
@@ -128,7 +128,7 @@ export function BillingReturn() {
     <div className="page shell shell--narrow">
       {active ? <EmptyState icon="✨" title="Hepsi senin!" text="Satın alımın hesabına tanımlandı. Ağacına dön ve ışığını göster." action={<Link to="/dashboard" className="btn btn--gold">Ağaçlarıma git</Link>} />
         : tries > 10 ? <EmptyState icon="⏳" title="Ödemen alındı, onay bekleniyor" text="Ödeme sağlayıcısından onay birkaç dakika sürebilir. Bu sayfayı kapatabilirsin; Premium otomatik açılacak. Sorun olursa destek ekibine yaz." action={<Link to="/dashboard" className="btn btn--primary">Panele git</Link>} />
-        : <EmptyState icon="🔄" title="Ödemen onaylanıyor…" text="Dodo Payments’ten onay bekleniyor. Bu genellikle birkaç saniye sürer." />}
+        : <EmptyState icon="🔄" title="Ödemen onaylanıyor…" text="Ödeme sağlayıcısından onay bekleniyor. Bu genellikle birkaç saniye sürer." />}
       <p className="muted mono" style={{ fontSize: 10, textAlign: 'center', marginTop: 12 }}>{session?.user?.email}</p>
     </div>
   );

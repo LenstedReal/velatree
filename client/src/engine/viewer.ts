@@ -648,7 +648,7 @@ export class TreeViewer {
     ctx.fillText(opts.footer, w / 2, h * 0.93);
     ctx.fillStyle = '#8c93a8';
     ctx.font = `500 ${Math.round(w * 0.026)}px "JetBrains Mono", ui-monospace, monospace`;
-    ctx.fillText('lenstedreal.xyz', w / 2, h * 0.962);
+    ctx.fillText('velatree.lenstedreal.xyz', w / 2, h * 0.962);
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Görsel oluşturulamadı'))), 'image/png'));
   }
 

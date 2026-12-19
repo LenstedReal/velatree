@@ -1,0 +1,38 @@
+/* Kök çatı site (lenstedreal.xyz): uygulamanın renkleriyle sade, betiksiz sayfa. Yazı tipleri sistemden. */
+:root { color-scheme: dark; --bg: #04050a; --panel: rgba(255,255,255,.04); --line: rgba(255,255,255,.1); --text: #e7eaf3; --muted: #9aa1b5; --gold: #f6c661; }
+* { box-sizing: border-box; }
+html { background: radial-gradient(1100px 620px at 50% -10%, rgba(125,65,255,.14), transparent 60%), radial-gradient(900px 520px at 90% 110%, rgba(255,184,107,.1), transparent 60%), var(--bg); background-attachment: fixed; }
+body { margin: 0 auto; max-width: 960px; padding: 0 20px; color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:hover, a:focus-visible { color: #ffe2a8; }
+h1, h2, h3 { line-height: 1.25; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; }
+h1 { font-size: clamp(30px, 6vw, 46px); margin: .3em 0; }
+h2 { font-size: clamp(24px, 4vw, 30px); margin: 1.6em 0 .6em; }
+h3 { font-size: 20px; margin: 0 0 .3em; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 14px; }
+.top nav a:not(.btn) { color: var(--muted); text-decoration: none; }
+.brand { color: var(--gold); text-decoration: none; font: 600 20px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .12em; text-transform: uppercase; }
+.btn { display: inline-block; padding: 8px 16px; border: 1px solid rgba(246,198,97,.5); border-radius: 999px; color: #1a1306; background: linear-gradient(100deg, #fff4d6, #f6c661 45%, #ffd9a0); font-weight: 600; text-decoration: none; }
+.btn:hover, .btn:focus-visible { color: #1a1306; filter: brightness(1.06); }
+.btn--big { padding: 12px 24px; font-size: 17px; }
+.hero { padding: 48px 0 16px; }
+.eyebrow { margin: 0; color: var(--gold); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.lead { max-width: 680px; color: #c9cfdd; font-size: 18px; }
+.steps { padding-left: 1.2em; }
+.steps li { margin: .5em 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 0; list-style: none; }
+.cards li, details, .prose, .toc { padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.cards p { margin: 0; color: #c9cfdd; }
+details { margin: 10px 0; }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin: .6em 0 0; color: #c9cfdd; }
+.legal { display: grid; gap: 16px; padding: 28px 0; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a[aria-current="page"] { color: var(--gold); }
+.prose h1 { margin-top: 0; }
+.prose li { margin: .3em 0; }
+.foot { margin-top: 48px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.foot nav a { color: var(--muted); }

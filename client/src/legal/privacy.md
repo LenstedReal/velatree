@@ -1,6 +1,6 @@
 # Gizlilik Politikası
 
-Yürürlük tarihi: 29 Kasım 2026
+Yürürlük tarihi: 29 Kasım 2026 · Son güncelleme: 20 Aralık 2026
 
 {{APP_NAME}} olarak gizliliğini ciddiye alıyoruz. Bu politika hangi verileri neden işlediğimizi, nerede sakladığımızı ve haklarını açıklar. Türkiye'deki kullanıcılar için ayrıntılı bilgi [KVKK Aydınlatma Metni](/legal/kvkk)'nde yer alır.
 
@@ -17,7 +17,7 @@ Yürürlük tarihi: 29 Kasım 2026
 - **Kar tanesi hareketleri:** kazanım ve harcama kayıtları (tür, miktar, tarih). Pırıl'ın aşaması ağaçlarına gelen mesaj sayısından hesaplanır; ayrıca saklanmaz.
 - **Cihazında tutulanlar:** çerez tercihin, 3D görüntü kalitesi tercihin, bildirim önerisini kapattığın bilgisi ve doğrulama sonrası dönülecek sayfa tarayıcının yerel deposunda tutulur; sunucuya gönderilmez. "Hikâye görseli" cihazında oluşturulur, bize yüklenmez.
 - **Oturum ve güvenlik verileri:** oturum çerezinin özeti, tarayıcı bilgisi, IP adresinin kısaltılmış hali (son bölümü sıfırlanmış), hız sınırlama ve kötüye kullanım önleme için IP adresinden türetilen tek yönlü bir parmak izi.
-- **Ödeme verileri:** satın aldığın ürün, abonelik durumu ve Dodo Payments müşteri kimliği. Kart bilgilerin **Dodo Payments** tarafından işlenir ve bize ulaşmaz.
+- **Ödeme verileri:** ödemeler şu an kapalıdır. Açıldığında satın aldığın ürün, abonelik durumu ve ödeme sağlayıcısındaki müşteri kimliğin işlenir; kart bilgilerin ödeme sağlayıcısı tarafından işlenir ve bize ulaşmaz.
 - **Raporlar ve engellemeler:** yaptığın bildirimler ve engellediğin gönderenler.
 
 ## 3. Verileri neden işliyoruz
@@ -34,7 +34,7 @@ Yürürlük tarihi: 29 Kasım 2026
 - **MongoDB Atlas** — veritabanı.
 - **Oracle Cloud Object Storage** — kullanılıyorsa 3D modeller ve görseller (kişisel veri içermez).
 - **Resend** — hesap ve bildirim e-postalarının gönderimi.
-- **Dodo Payments** — ödeme işlemleri (Merchant of Record).
+- **Ödeme sağlayıcısı** — ödemeler şu an kapalıdır; açıldığında ödeme işlemlerini yetkili satıcı (Merchant of Record) olarak yapan sağlayıcı burada adıyla belirtilir.
 - **Google** — Google ile giriş (yalnızca bu yolu seçersen), yazı tipleri (Google Fonts) ve rızanla reklam (AdSense).
 - **Tarayıcı bildirim servisleri** (Google, Mozilla, Apple, Microsoft) — tarayıcı bildirimlerinin cihazına iletilmesi; bildirimin içeriği bu servislere şifreli gider.
 

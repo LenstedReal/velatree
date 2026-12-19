@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build-client.mjs",
+    "build:hub": "node scripts/build-hub.mjs",
     "start": "node server/src/main.ts",
     "test": "node --test --test-reporter=spec --test-concurrency=1 tests/server/*.test.ts tests/edge/*.test.ts tests/engine/*.test.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
@@ -22,7 +23,7 @@
     "dodo:setup": "node scripts/dodo-setup.mjs",
     "e2e": "node tests/e2e/smoke.mjs",
     "qa": "node tests/e2e/explore.mjs",
-    "check": "npm run typecheck && npm test && npm run assets:validate && npm run build"
+    "check": "npm run typecheck && npm test && npm run assets:validate && npm run build && npm run build:hub"
   },
   "dependencies": {
     "argon2": "^0.44.0",

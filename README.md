@@ -1,6 +1,6 @@
 # Vela Glow Tree
 
-**lenstedreal.xyz** (eski adres velatree.lenstedreal.xyz da çalışır) — gerçek 3D yılbaşı ağacı, hediyeleşme ve mühürlü mektup platformu. Kullanıcı ağacını kurar ve süsler, bağlantısını paylaşır; sevdikleri dallara süs asar, mektup ve kartlı hediye kutusu bırakır. Her şey **1 Ocak 00:00 (Europe/Istanbul)** sunucu saatiyle, aynı anda açılır. Site yalnızca sezonda yaşar: **24 Kasım**'da açılır, **31 Ocak**'ta kapanır; yılın geri kalanında sunucu hiç uyandırılmaz.
+**velatree.lenstedreal.xyz** (kök çatı site ve yasal metinler: **lenstedreal.xyz**) — gerçek 3D yılbaşı ağacı, hediyeleşme ve mühürlü mektup platformu. Kullanıcı ağacını kurar ve süsler, bağlantısını paylaşır; sevdikleri dallara süs asar, mektup ve kartlı hediye kutusu bırakır. Her şey **1 Ocak 00:00 (Europe/Istanbul)** sunucu saatiyle, aynı anda açılır. Site yalnızca sezonda yaşar: **24 Kasım**'da açılır, **31 Ocak**'ta kapanır; yılın geri kalanında sunucu hiç uyandırılmaz.
 
 ## Neler var
 
@@ -32,9 +32,9 @@ Uçtan uca test: kayıt → doğrulama → 3D önizlemeli ağaç kurma → düze
 ## Mimari
 ```
 Ziyaretçi ─► Cloudflare DNS (IP yok, yalnızca CNAME'ler otomatik)
-   ├─ lenstedreal.xyz          → Cloudflare Worker: statik site + açılış ekranı (hiç uyumaz)
-   │     (velatree.lenstedreal.xyz: /api dışı istekler Redirect Rule ile lenstedreal.xyz'ye; /api burada da çalışır)
+   ├─ velatree.lenstedreal.xyz → Cloudflare Worker: statik site + açılış ekranı (hiç uyumaz)
    │     └─ /api/* → kenar kapısı (TS): sezon + Turnstile kapısı; kapalıysa 503, değilse → Render (Express 5) → MongoDB Atlas
+   ├─ lenstedreal.xyz          → statik çatı site (tanıtım, SSS, yasal metinler, ads.txt; betik/çerez yok)
    └─ assets.lenstedreal.xyz   → Worker → Oracle Object Storage (özel kova, PAR) + kenar önbelleği
                                   └─ cron: 31 Ara 23:50 ısıtma, 00:00 "mektupların açıldı" e-postası
 Dodo Payments ─webhook─► /api/v1/billing/webhooks/dodo

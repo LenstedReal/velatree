@@ -1,26 +1,27 @@
-# Adres taşıması: velatree.lenstedreal.xyz → lenstedreal.xyz (Aralık 2026)
+# Adres yapısı (Aralık 2026)
 
-Site artık ana adreste açılır. Eski adres kapanmaz: paylaşılmış ağaç linkleri, e-postalardaki linkler ve
-Dodo webhook'u çalışmaya devam eder.
+lenstedreal.info / nexora.lenstedreal.info düzeninin aynısı; **hiçbir adres başka adrese yönlenmez**:
 
-## Kodda değişenler
-- `edge/site/wrangler.toml`: site Worker'ı iki adrese bağlı (`lenstedreal.xyz` + `velatree.lenstedreal.xyz`).
-- `edge/cloudflare/*`: varlık Worker'ının izin verdiği köken `https://lenstedreal.xyz`.
-- Sunucu: `APP_BASE_URL=https://lenstedreal.xyz`; yeni `EXTRA_ORIGINS=https://velatree.lenstedreal.xyz` eski adreste
-  açık kalmış sekmelerden gelen istekleri de kabul eder (Origin koruması).
-- Derleme (`PUBLIC_APP_URL`) ve paylaşım görselindeki yazı `lenstedreal.xyz`.
+| Adres | Ne var | Kaynak |
+|---|---|---|
+| `lenstedreal.xyz` | Kök çatı site: tanıtım, SSS, iletişim, **yasal metinlerin asıl adresi**, `ads.txt`, robots, sitemap. Betik ve çerez yok. | `scripts/build-hub.mjs`, `hub/hub.css`, `edge/hub/wrangler.toml` (Worker `lenstedreal-hub`) |
+| `velatree.lenstedreal.xyz` | Uygulama (statik site + `/api` kenar kapısı). Uygulama içindeki `/legal/*` sayfaları kalır, kanonik adresleri köktedir. | `edge/site/wrangler.toml` (Worker `velatree`) |
+| `assets.lenstedreal.xyz` | 3D varlıklar | `edge/cloudflare/wrangler.toml` |
 
-## Elle yapılanlar (sırayla)
-1. Cloudflare → Turnstile → `velatree` widget'ı → Hostname Management: `lenstedreal.xyz` ekle (eskisi kalsın).
-2. Google Cloud → Google Auth Platform → Clients → `velatree` → Authorized redirect URIs:
-   `https://lenstedreal.xyz/api/v1/auth/google/callback` ekle (eskisi kalsın). Branding'de ana sayfa / gizlilik /
-   koşullar adresleri `https://lenstedreal.xyz/...` olur.
-3. Cloudflare → lenstedreal.xyz → DNS: `lenstedreal.xyz` `A 192.0.2.1` kaydını sil. Rules → Redirect Rules: kökü
-   velatree'ye yönlendiren kuralı sil.
-4. Push → GitHub Actions Deploy yeşil (Worker kök adrese kendiliğinden bağlanır).
-5. Render → velatree-api → Environment: `APP_BASE_URL=https://lenstedreal.xyz`, `EXTRA_ORIGINS=https://velatree.lenstedreal.xyz`.
-   GitHub → Settings → Variables: `PUBLIC_APP_URL` tanımlıysa `https://lenstedreal.xyz` yap ve Deploy'u yeniden çalıştır.
-6. Cloudflare → lenstedreal.xyz → Rules → Redirect Rules → yeni kural: Hostname equals `velatree.lenstedreal.xyz`
-   **ve** URI Path does not start with `/api/` → Dynamic `concat("https://lenstedreal.xyz", http.request.uri.path)`,
-   301, sorgu dizesini koru.
-7. Dodo → Webhooks: endpoint'i `https://lenstedreal.xyz/api/v1/billing/webhooks/dodo` yap (eskisi de çalışır).
+Yasal metinlerin tek kaynağı `client/src/legal/*.md`; iki site de aynı dosyalardan üretilir. İki sitenin ham HTML'i
+JavaScript'siz de okunur (Google OAuth marka doğrulaması ve arama motorları için).
+
+## Geçmiş
+19 Aralık 2026'da uygulama bir gece kökte çalıştı (eski adres 301 ile köke gidiyordu); 20 Aralık'ta bu yapıya
+dönüldü. Google OAuth redirect URI'leri ve Turnstile her iki adresi de içeriyor; zararsızdır, kalabilir.
+
+## Bu yapıya geçişte elle yapılanlar
+1. Cloudflare → lenstedreal.xyz → Rules → Redirect Rules: `velatree-to-root` kuralını sil.
+2. Cloudflare → Workers & Pages → `velatree` → Settings → Domains & Routes: `lenstedreal.xyz`'yi kaldır
+   (`velatree.lenstedreal.xyz` kalsın). Kök, Deploy'da `lenstedreal-hub` Worker'ına bağlanır.
+3. Push → Deploy yeşil.
+4. Render → velatree-api → Environment: `APP_BASE_URL=https://velatree.lenstedreal.xyz`; `EXTRA_ORIGINS` silinir.
+5. Google Auth Platform → Branding: ana sayfa `https://lenstedreal.xyz`, gizlilik `https://lenstedreal.xyz/legal/privacy`,
+   koşullar `https://lenstedreal.xyz/legal/terms` → Verification Center'dan yeniden gönder.
+6. Search Console (alan adı mülkü `lenstedreal.xyz`, alt alan adlarını da kapsar): `https://lenstedreal.xyz/sitemap.xml`
+   ve `https://velatree.lenstedreal.xyz/sitemap.xml`.

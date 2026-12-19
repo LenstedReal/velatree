@@ -1,0 +1,15 @@
+# Kök çatı site: lenstedreal.xyz (yalnızca statik dosyalar; betik yok, Worker kodu yok → istekler ücretsiz)
+#  • İçerik: scripts/build-hub.mjs → dist/hub (tanıtım, SSS, yasal metinler, ads.txt, robots, sitemap).
+#  • Uygulama velatree.lenstedreal.xyz'de (edge/site/wrangler.toml); iki adres arasında yönlendirme yok.
+#  • Alan adı ve DNS kaydı dağıtımda kendiliğinden bağlanır. lenstedreal.xyz başka bir Worker'a bağlıysa
+#    önce oradan kaldırılmalı (Cloudflare → Workers → o Worker → Settings → Domains & Routes).
+# Dağıtım: GitHub Actions → Deploy (npx wrangler deploy --config edge/hub/wrangler.toml)
+name = "lenstedreal-hub"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "lenstedreal.xyz", custom_domain = true }]
+
+[assets]
+directory = "../../dist/hub"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"

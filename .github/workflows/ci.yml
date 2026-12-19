@@ -42,7 +42,7 @@ jobs:
           python3 assets/tools/generate.py
           git diff --stat --exit-code -- client/public/assets/models shared/asset-manifest.json || echo "::warning::Üretilen modeller depodakinden farklı; 'npm run assets:build' çalıştırıp commit et."
       - name: İstemci derlemesi
-        run: npm run build
+        run: npm run build && npm run build:hub
       - name: Uçtan uca (Playwright + Chrome, gerçek 3D)
         run: |
           npx playwright install --with-deps chromium

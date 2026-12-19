@@ -22,7 +22,7 @@
 - Reklam çerezleri için açık rıza (m. 5/1).
 
 ## 5. Aktarım
-Kişisel veriler; barındırma, veritabanı, e-posta, içerik dağıtımı ve ödeme hizmeti aldığımız tedarikçilere (Cloudflare, Render, MongoDB Atlas, Resend, Dodo Payments; Google ile giriş seçilirse Google; tarayıcı bildirimleri açılırsa tarayıcının bildirim servisi; kullanılıyorsa Oracle Cloud) yalnızca hizmetin sunulması amacıyla aktarılır. Bu tedarikçilerin sunucularının bir kısmı yurt dışında bulunduğundan, aktarımlar KVKK m. 9'da öngörülen uygun güvenceler (standart sözleşmeler) çerçevesinde yapılır. Yetkili kamu kurumlarına yalnızca yasal zorunluluk hâlinde aktarım yapılır.
+Kişisel veriler; barındırma, veritabanı, e-posta, içerik dağıtımı ve ödeme hizmeti aldığımız tedarikçilere (Cloudflare, Render, MongoDB Atlas, Resend; ödemeler açıldığında ödeme sağlayıcısı; Google ile giriş seçilirse Google; tarayıcı bildirimleri açılırsa tarayıcının bildirim servisi; kullanılıyorsa Oracle Cloud) yalnızca hizmetin sunulması amacıyla aktarılır. Bu tedarikçilerin sunucularının bir kısmı yurt dışında bulunduğundan, aktarımlar KVKK m. 9'da öngörülen uygun güvenceler (standart sözleşmeler) çerçevesinde yapılır. Yetkili kamu kurumlarına yalnızca yasal zorunluluk hâlinde aktarım yapılır.
 
 ## 6. Toplama yöntemi
 Veriler; kayıt ve giriş formları, Google ile giriş, ağaç düzenleyici, mesaj formu, tarayıcı bildirim izni, çerezler ve ödeme sağlayıcısından gelen bildirimler aracılığıyla elektronik ortamda toplanır.

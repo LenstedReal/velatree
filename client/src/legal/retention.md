@@ -14,7 +14,7 @@ Verilerini yalnızca gerektiği kadar saklarız. Aşağıdaki süreler sistemde 
 - **Ödeme oturumu kayıtları** — 30 gün.
 - **Raporlar** — inceleme tamamlanana kadar, en fazla 1 yıl.
 - **Sunucu günlükleri** — barındırma sağlayıcısının saklama süresi kadar; parola, çerez, belirteç ve mesaj içeriği asla günlüğe yazılmaz.
-- **Muhasebe kayıtları** — Dodo Payments, satıcı olarak yasal saklama sürelerine tabidir.
+- **Muhasebe kayıtları** — ödeme sağlayıcısı, satıcı olarak yasal saklama sürelerine tabidir.
 
 ## Hesabını sildiğinde
 - Hesabın, ağaçların, ağaçlarına bırakılan tüm mesajlar, hediyeler ve süsler, arkadaşlıkların, kar tanesi bakiyen ve hareketlerin, oturumların, bildirim aboneliklerin, yetkilerin ve engelleme listen **kalıcı olarak silinir**.

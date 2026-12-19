@@ -7,13 +7,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { htmlSecurityHeaders } from '../shared/security-headers.ts';
 import { rulesFromEnv, seasonState } from '../shared/season.ts';
+import { LEGAL_DOCS, legalDocument, withLanding } from './static-pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist/client');
 const env = process.env;
 const pub = {
   APP_NAME: env.PUBLIC_APP_NAME || 'Vela Glow Tree',
-  APP_URL: (env.PUBLIC_APP_URL || 'https://lenstedreal.xyz').replace(/\/$/, ''),
+  APP_URL: (env.PUBLIC_APP_URL || 'https://velatree.lenstedreal.xyz').replace(/\/$/, ''),
   SUPPORT_EMAIL: env.PUBLIC_SUPPORT_EMAIL || 'velaglowtree@gmail.com',
   ASSETS_BASE_URL: env.PUBLIC_ASSETS_BASE_URL || '/assets',
   ADSENSE_CLIENT: env.PUBLIC_ADSENSE_CLIENT || '',
@@ -72,7 +73,16 @@ html = html
   .replace('%CSS%', css ? `<link rel="stylesheet" href="/${css}" />` : '')
   .replace('%JS%', js ? [...preloads.map((p) => `<link rel="modulepreload" href="${p}" />`), `<script type="module" src="/${js}"></script>`].join('\n    ') : '')
   .replace('%BOOT_JS%', () => bootJs);
-await writeFile(path.join(out, 'index.html'), html);
+// Yasal metinlerin asıl adresi kök çatı sitedir (scripts/build-hub.mjs); uygulamadaki kopyalar oraya kanonik verir.
+const siteUrl = (env.PUBLIC_SITE_URL || 'https://lenstedreal.xyz').replace(/\/$/, '');
+// Ham HTML içerik (scripts/static-pages.mjs): ana sayfanın amacı ve yasal metinler JavaScript'siz de okunur.
+// /legal/<belge> isteği Cloudflare'de legal/<belge>.html dosyasından sunulur; uygulama yine aynı şekilde açılır.
+await writeFile(path.join(out, 'index.html'), withLanding(html, pub));
+await mkdir(path.join(out, 'legal'), { recursive: true });
+for (const [doc, title] of LEGAL_DOCS) {
+  const source = await readFile(path.join(root, `client/src/legal/${doc}.md`), 'utf8');
+  await writeFile(path.join(out, 'legal', `${doc}.html`), legalDocument(html, pub, doc, title, source, siteUrl));
+}
 
 // 4) Statik dosyalar
 await cp(path.join(root, 'client/public'), out, { recursive: true });
@@ -87,6 +97,7 @@ await writeFile(
     block('/*', { ...headers, 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }),
     block('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
     block('/index.html', { 'Cache-Control': 'no-cache' }),
+    block('/legal/*', { 'Cache-Control': 'no-cache' }),
     block('/sw.js', { 'Cache-Control': 'no-cache' }),
     block('/icons/*', { 'Cache-Control': 'public, max-age=604800' }),
   ].join('\n'),

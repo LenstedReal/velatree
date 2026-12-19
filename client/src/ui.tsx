@@ -172,7 +172,7 @@ export function Footer() {
           <div><h4>Destek</h4><a href={`mailto:${PUBLIC.SUPPORT_EMAIL}`}>{PUBLIC.SUPPORT_EMAIL}</a><Link to="/legal/retention">Veri saklama</Link><button className="btn btn--link" style={{ fontSize: 13.5, padding: '4px 0' }} onClick={() => openConsentSettings(isEea(session))}>Çerez tercihleri</button></div>
         </div>
         <AdSlot />
-        <div className="footer-bottom"><span>© {year} {PUBLIC.APP_NAME.toUpperCase()} · LENSTEDREAL.XYZ</span>{session?.features.billing && <span>ÖDEMELER: DODO PAYMENTS (MERCHANT OF RECORD)</span>}</div>
+        <div className="footer-bottom"><span>© {year} {PUBLIC.APP_NAME.toUpperCase()} · LENSTEDREAL.XYZ</span></div>
       </div>
     </footer>
   );

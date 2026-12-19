@@ -68,7 +68,7 @@ for (const d of desired) {
 console.log('\n✓ Tamam. Render → velatree-api → Environment → DODO_PRODUCT_MAP değerine tek satır olarak yapıştır:\n');
 console.log(JSON.stringify(map));
 console.log(`\nSonraki adım: Dodo → Developer → Webhooks → Add endpoint
-  URL   : https://lenstedreal.xyz/api/v1/billing/webhooks/dodo
+  URL   : https://velatree.lenstedreal.xyz/api/v1/billing/webhooks/dodo
   Olaylar: payment.succeeded, refund.succeeded, dispute.opened,
           subscription.active, subscription.renewed, subscription.updated, subscription.plan_changed,
           subscription.on_hold, subscription.paused, subscription.cancelled, subscription.expired, subscription.failed

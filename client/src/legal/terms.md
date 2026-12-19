@@ -1,6 +1,6 @@
 # Kullanım Koşulları
 
-Yürürlük tarihi: 29 Kasım 2026 · Sürüm 2026-11
+Yürürlük tarihi: 29 Kasım 2026 · Sürüm 2026-11 · Son güncelleme: 20 Aralık 2026
 
 Bu Kullanım Koşulları, {{APP_NAME}} ({{APP_URL}}) web sitesinin ve hizmetinin ("Hizmet") kullanımını düzenler. Hizmeti {{LEGAL_NAME}} ("biz") işletir. Hesap oluşturarak ya da Hizmeti kullanarak bu koşulları kabul etmiş olursun.
 
@@ -32,7 +32,7 @@ Hizmeti; yasa dışı amaçlarla, taciz, nefret söylemi, cinsel içerik, kişis
 
 ## 5. Premium ve ödemeler
 - Premium Deluxe bir abonelik; tekil premium ürünler ise tek seferlik satın alımlardır.
-- Ödemeler, yetkili satıcı (**Merchant of Record**) olarak **Dodo Payments** tarafından işlenir. Satın alma sırasında Dodo Payments'ın koşulları da geçerlidir; kart bilgilerin bize iletilmez.
+- Ödemeler şu an kapalıdır. Açıldığında ödemeler, yetkili satıcı (**Merchant of Record**) olarak bir ödeme sağlayıcısı tarafından işlenir; sağlayıcının adı bu sayfada belirtilir ve satın alma sırasında onun koşulları da geçerli olur. Kart bilgilerin bize iletilmez.
 - Abonelikler, sen iptal edene kadar dönem sonunda otomatik yenilenir. İptal edersen erişimin mevcut dönemin sonuna kadar sürer.
 - İade koşulları [İade ve İptal Politikası](/legal/refunds)'nda açıklanmıştır.
 - Fiyatları ileriye dönük olarak değiştirebiliriz; mevcut abonelik dönemin etkilenmez.
@@ -54,7 +54,7 @@ Bu koşulları ihlal eden hesapları askıya alabilir veya kapatabiliriz. Hesab�
 
 ## 9. Sorumluluğun sınırlandırılması
 - Hizmet; barındırma, veritabanı, alan adı ve güvenlik, e-posta, bildirim ve ödeme hizmeti veren üçüncü taraf sağlayıcıların altyapısı üzerinde çalışır. Bu sağlayıcılardaki arıza, kesinti, gecikme veya hizmetin durdurulması gibi kontrolümüz dışındaki olaylardan kaynaklanan aksaklıklardan sorumlu değiliz.
-- Ödemeler, yetkili satıcı (Merchant of Record) olarak Dodo Payments tarafından işlenir. Kartın ya da ödemenin reddedilmesi, ödeme sayfasının açılmaması, ödemenin gecikmesi veya ödeme sağlayıcısının ödeme almayı durdurması gibi ödeme altyapısından kaynaklanan sorunlardan sorumlu değiliz. Ücreti alındığı hâlde hesabına tanımlanmayan bir satın alma olursa {{SUPPORT_EMAIL}} adresine yaz; satın alımın tanımlanır ya da ücretin iade edilir.
+- Ödemeler, yetkili satıcı (Merchant of Record) olarak ödeme sağlayıcısı tarafından işlenir. Kartın ya da ödemenin reddedilmesi, ödeme sayfasının açılmaması, ödemenin gecikmesi veya ödeme sağlayıcısının ödeme almayı durdurması gibi ödeme altyapısından kaynaklanan sorunlardan sorumlu değiliz. Ücreti alındığı hâlde hesabına tanımlanmayan bir satın alma olursa {{SUPPORT_EMAIL}} adresine yaz; satın alımın tanımlanır ya da ücretin iade edilir.
 - Doğal afet, salgın, savaş, yaygın internet veya enerji kesintisi, siber saldırı ve resmî makam kararları gibi mücbir sebeplerle yükümlülüklerimizi yerine getirememekten sorumlu değiliz.
 - Yürürlükteki hukukun izin verdiği ölçüde, Hizmetin kullanımından doğan dolaylı zararlardan sorumlu değiliz; toplam sorumluluğumuz son 12 ayda bize ödediğin tutarla sınırlıdır.
 - Bu sınırlamalar kast ve ağır kusur hâllerinde uygulanmaz; tüketici olarak sahip olduğun yasal haklar saklıdır.

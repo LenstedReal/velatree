@@ -145,7 +145,7 @@ export function Landing() {
           <span className="eyebrow eyebrow--gold">05 / PREMIUM</span>
           <h2 className="h2">Ağacına biraz <span className="text-gold display" style={{ fontStyle: 'italic' }}>altın</span> ekle.</h2>
           <p className="lead" style={{ maxWidth: 620, margin: 0 }}>Premium Deluxe ile her şey açılır: Altın Miras ağacı, Altın Saat ve Şeker Diyarı sahneleri, özel süsler ve reklamsız deneyim. İstersen yalnızca sevdiğin tek bir premium süsü de alabilirsin.</p>
-          <div className="row" style={{ justifyContent: 'center' }}><Link to="/premium" className="btn btn--gold">Premium’u incele</Link><span className="muted" style={{ fontSize: 13 }}>Ödemeler Dodo Payments güvencesiyle</span></div>
+          <div className="row" style={{ justifyContent: 'center' }}><Link to="/premium" className="btn btn--gold">Premium’u incele</Link><span className="muted" style={{ fontSize: 13 }}>Ödemeler şu an kapalı</span></div>
         </div>
       </section>
 
@@ -158,7 +158,7 @@ export function Landing() {
           ['Ağacım kimlere görünür?', 'Herkese açık ağaçlar Keşfet’te listelenebilir. “Bağlantıyla” seçeneğinde yalnızca bağlantıyı bilenler, “Arkadaşlar” seçeneğinde yalnızca arkadaşların görür. Özel ağacı yalnızca sen görürsün.'],
           ['Ağacıma mektup gelince haberim olur mu?', 'Evet. İzin verirsen tarayıcı bildirimi gelir (Ayarlar → Bildirimler); 1 Ocak 00:00’da da “Mektupların açıldı” bildirimi ve e-postası gönderilir. iPhone’da bildirimler, site Ana Ekran’a eklenince çalışır.'],
           ['Rahatsız edici bir mesaj gelirse?', 'Mesajı gizleyebilir, silebilir, raporlayabilir ve göndereni engelleyebilirsin. Engellenen kişi ağaçlarına yeniden mesaj bırakamaz.'],
-          ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeleri güvenli ödeme ortağımız Dodo Payments alır.'],
+          ['Premium nasıl çalışıyor?', 'Premium Deluxe bir aboneliktir ve sitedeki tüm premium içeriği açar. Tekil premium ürünler bir kez satın alınır ve hesabında kalır. Ödemeler şu an kapalıdır; açıldığında güvenli bir ödeme sağlayıcısı aracılığıyla alınır.'],
           ['Verilerimi silebilir miyim?', 'Evet. Ayarlar → Gizlilik ve veri bölümünden tüm verilerini indirebilir ya da hesabını kalıcı olarak silebilirsin.'],
         ].map(([q, a]) => (<details key={q}><summary>{q}</summary><p>{a}</p></details>))}
       </section>

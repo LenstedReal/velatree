@@ -25,7 +25,7 @@ export default {
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff',
-      'Timing-Allow-Origin': env.ALLOWED_ORIGIN || 'https://lenstedreal.xyz',
+      'Timing-Allow-Origin': env.ALLOWED_ORIGIN || 'https://velatree.lenstedreal.xyz',
     });
     const response = new Response(origin.body, { status: 200, headers });
     ctx.waitUntil(cache.put(cacheKey, response.clone()));
@@ -33,7 +33,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    const site = env.SITE_ORIGIN || 'https://lenstedreal.xyz';
+    const site = env.SITE_ORIGIN || 'https://velatree.lenstedreal.xyz';
     // 31 Aralık 20:50 UTC (23:50 İstanbul): sunucuyu uyandır; 21:00 ve sonrası: bildirim işini tetikle.
     if (event.cron === '50 20 31 12 *') {
       ctx.waitUntil(wake(site));
@@ -75,5 +75,5 @@ export async function notifyUnlock(site, secret, { waitMs = 30_000, wakeTries = 
 }
 
 function cors(env) {
-  return { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'https://lenstedreal.xyz', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'https://velatree.lenstedreal.xyz', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
