@@ -8,7 +8,7 @@ lenstedreal.info / nexora.lenstedreal.info düzeninin aynısı; **hiçbir adres 
 | `velatree.lenstedreal.xyz` | Uygulama (statik site + `/api` kenar kapısı). Uygulama içindeki `/legal/*` sayfaları kalır, kanonik adresleri köktedir. | `edge/site/wrangler.toml` (Worker `velatree`) |
 | `assets.lenstedreal.xyz` | 3D varlıklar | `edge/cloudflare/wrangler.toml` |
 
-Yasal metinlerin tek kaynağı `client/src/legal/*.md`; iki site de aynı dosyalardan üretilir. İki sitenin ham HTML'i
+Kök site iki dillidir: Türkçe `/` ve `/legal/*`, İngilizce `/en/` ve `/en/legal/*` (hreflang bağlı). Yasal metinlerin tek kaynağı `client/src/legal/*.md`; İngilizce tam çevirileri `client/src/legal/en/*.md` (çelişkide Türkçe esas; test, başlık ve madde sayılarının birebir aynı olduğunu denetler). Türkçe metin değişince İngilizcesi de güncellenmeli. İki sitenin ham HTML'i
 JavaScript'siz de okunur (Google OAuth marka doğrulaması ve arama motorları için).
 
 ## Geçmiş

@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // @ts-expect-error — düz JS derleme modülü (tür bildirimi yok)
-import { LEGAL_DOCS, markdownToHtml, legalVars, legalDocument, withLanding, landingHtml } from '../../scripts/static-pages.mjs';
+import { LEGAL_DOCS, LEGAL_DOCS_EN, markdownToHtml, legalVars, legalDocument, withLanding, landingHtml } from '../../scripts/static-pages.mjs';
 
 // Ham HTML içerik: inceleme robotları (Google marka doğrulaması) ana sayfanın amacını ve yasal metinleri JavaScript'siz görür.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -69,12 +69,30 @@ describe('Ham HTML sayfalar (static-pages)', () => {
 });
 
 describe('Kök çatı site (build-hub)', () => {
+  test('İngilizce yasal metinler tam çeviri: aynı belgeler, aynı başlık ve madde sayısı, Türkçe bağlantı yok', async () => {
+    assert.deepEqual(LEGAL_DOCS_EN.map(([k]: [string]) => k), LEGAL_DOCS.map(([k]: [string]) => k));
+    const shape = (md: string) => ({ h: (md.match(/^#{1,3} /gm) ?? []).length, li: (md.match(/^- /gm) ?? []).length, ph: (md.match(/\{\{\w+\}\}/g) ?? []).sort() });
+    for (const [doc] of LEGAL_DOCS) {
+      const tr = await readFile(path.join(root, `client/src/legal/${doc}.md`), 'utf8');
+      const en = await readFile(path.join(root, `client/src/legal/en/${doc}.md`), 'utf8');
+      assert.deepEqual(shape(en), shape(tr), doc);
+      assert.match(en, /Turkish version prevails/, doc);
+      assert.doesNotMatch(en, /\]\(\/legal\//, doc);
+      assert.doesNotMatch(en.replace(/Pırıl|Türkiye|15\/1-ğ/g, ''), /[ğışĞİŞ]/, `${doc}: çevrilmemiş Türkçe kalmış`);
+    }
+  });
+
   test('derlenir: betiksiz sayfalar, kanonik adresler, uygulama bağlantısı, ads.txt, sıkı CSP, kırık iç bağlantı yok', async () => {
     const out = await mkdtemp(path.join(tmpdir(), 'vgt-hub-'));
     try {
       await promisify(execFile)(process.execPath, [path.join(root, 'scripts/build-hub.mjs')], { env: { ...process.env, HUB_OUT_DIR: out, PUBLIC_ADSENSE_CLIENT: 'ca-pub-1234567890123456' } });
-      const files = [...(await readdir(out)), ...(await readdir(path.join(out, 'legal'))).map((f) => `legal/${f}`)];
-      for (const f of ['index.html', '404.html', 'hub.css', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xml', 'ads.txt', '_headers', ...LEGAL_DOCS.map(([k]: [string]) => `legal/${k}.html`)]) assert.ok(files.includes(f), f);
+      const files = [...(await readdir(out)), ...(await readdir(path.join(out, 'legal'))).map((f) => `legal/${f}`), ...(await readdir(path.join(out, 'en'))).map((f) => `en/${f}`), ...(await readdir(path.join(out, 'en/legal'))).map((f) => `en/legal/${f}`)];
+      for (const f of ['index.html', 'en/index.html', '404.html', 'hub.css', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xml', 'ads.txt', '_headers', ...LEGAL_DOCS.flatMap(([k]: [string]) => [`legal/${k}.html`, `en/legal/${k}.html`])]) assert.ok(files.includes(f), f);
+      const en = await readFile(path.join(out, 'en/legal/privacy.html'), 'utf8');
+      assert.match(en, /<html lang="en">/);
+      assert.match(en, /<link rel="canonical" href="https:\/\/lenstedreal\.xyz\/en\/legal\/privacy" \/>/);
+      assert.match(en, /hreflang="tr" href="https:\/\/lenstedreal\.xyz\/legal\/privacy"/);
+      assert.match(en, /<strong>Sign in with Google:<\/strong>/);
       const index = await readFile(path.join(out, 'index.html'), 'utf8');
       assert.match(index, /<link rel="canonical" href="https:\/\/lenstedreal\.xyz\/" \/>/);
       assert.match(index, /href="https:\/\/velatree\.lenstedreal\.xyz\/"/);
@@ -87,12 +105,12 @@ describe('Kök çatı site (build-hub)', () => {
       assert.equal(await readFile(path.join(out, 'ads.txt'), 'utf8'), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n');
       assert.match(await readFile(path.join(out, '_headers'), 'utf8'), /default-src 'none'; style-src 'self'; img-src 'self'/);
       const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
-      assert.equal((sitemap.match(/<loc>/g) ?? []).length, 1 + LEGAL_DOCS.length);
+      assert.equal((sitemap.match(/<loc>/g) ?? []).length, 2 * (1 + LEGAL_DOCS.length));
       for (const f of files.filter((x) => x.endsWith('.html'))) {
         const html = await readFile(path.join(out, f), 'utf8');
         assert.doesNotMatch(html, /<script|\{\{\w+\}\}|style="/i, f);
         for (const [, href] of html.matchAll(/href="(\/[^"#]*)/g)) {
-          const target = href === '/' ? 'index.html' : `${href.slice(1)}${/\.\w+$/.test(href) ? '' : '.html'}`;
+          const target = href.endsWith('/') ? `${href.slice(1)}index.html` : `${href.slice(1)}${/\.\w+$/.test(href) ? '' : '.html'}`;
           assert.ok(files.includes(target), `${f} → ${href}`);
         }
       }

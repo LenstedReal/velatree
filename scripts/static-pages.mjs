@@ -15,6 +15,17 @@ export const LEGAL_DOCS = [
   ['retention', 'Veri Saklama ve Silme'],
 ];
 
+// Kök sitedeki İngilizce tam çeviriler (client/src/legal/en/*.md); anahtarlar ve sıra LEGAL_DOCS ile aynı
+export const LEGAL_DOCS_EN = [
+  ['terms', 'Terms of Service'],
+  ['privacy', 'Privacy Policy'],
+  ['kvkk', 'KVKK Privacy Notice'],
+  ['cookies', 'Cookie Policy'],
+  ['refunds', 'Refund and Cancellation Policy'],
+  ['community', 'Community Guidelines'],
+  ['retention', 'Data Retention and Deletion'],
+];
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // public.tsx → fill() ile aynı değerler

@@ -36,3 +36,5 @@ details p { margin: .6em 0 0; color: #c9cfdd; }
 .foot { margin-top: 48px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .foot nav a { color: var(--muted); }
+.lang { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+.muted { color: var(--muted); font-size: 14px; }
