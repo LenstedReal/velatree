@@ -13,11 +13,18 @@ export default {
     const url = new URL(request.url);
     const key = url.pathname.replace(/^\/+/, '');
     if (!/^[a-z0-9_\-/]+\.(glb|ktx2|png|jpg|webp|json|hdr)$/i.test(key) || key.includes('..')) return new Response('Not Found', { status: 404 });
+    // Oracle kurulmadıysa (ORACLE_PAR_PREFIX yok) çökmek yerine 404: site varlıkları kendi /assets adresinden sunar.
+    if (!env.ORACLE_PAR_PREFIX) return new Response('Not Found', { status: 404, headers: cors(env) });
     const cache = caches.default;
     const cacheKey = new Request(url.toString(), { method: 'GET' });
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
-    const origin = await fetch(env.ORACLE_PAR_PREFIX + encodeURI(key), { cf: { cacheTtl: 31536000, cacheEverything: true } });
+    let origin;
+    try {
+      origin = await fetch(env.ORACLE_PAR_PREFIX + encodeURI(key), { cf: { cacheTtl: 31536000, cacheEverything: true } });
+    } catch {
+      return new Response('Bad Gateway', { status: 502, headers: cors(env) });
+    }
     if (!origin.ok) return new Response('Not Found', { status: origin.status === 404 ? 404 : 502, headers: cors(env) });
     const headers = new Headers({
       ...cors(env),
